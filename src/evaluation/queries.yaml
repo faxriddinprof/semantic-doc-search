@@ -1,9 +1,131 @@
 # Qidiruv sifatini baholash to'plami.
-# Har bir so'rov ataylab hujjatdagi so'zlardan BOSHQACHA yoziladi (parafraza),
-# `expected` — to'g'ri javob turgan hujjat va sahifa(lar).
 #
-# - query: "ish haqi qanday hisoblanadi"
-#   expected:
-#     - document: "mehnat_kodeksi.pdf"
-#       pages: [45, 46]
-queries: []
+# Qoidalar:
+#  * So'rovlar ataylab hujjatdagi so'zlardan BOSHQACHA yozilgan (parafraza) —
+#    tizim so'zlarni emas, ma'noni topishi kerak. `note` — hujjatda qanday yozilgani.
+#  * `expected` — to'g'ri javob turgan hujjat va sahifa(lar). Natija shu sahifalardan
+#    biriga tushsa — "topildi".
+#  * Kirill hujjatga lotin so'rov va aksincha — yozuvlararo qidiruvni tekshiradi.
+#  * `negatives` — hujjatlarda yo'q mavzular: foiz past bo'lishi kerak (kalibrlash testi).
+#
+# Hujjatlar: `uv run python src/scripts/download_samples.py`
+
+queries:
+  # --- TSUE "Moliyaviy va boshqaruv hisobi" (286 sahifa, lotin) -----------------------
+  - id: tsue-salary
+    query: "ish haqi qanday hisoblanadi"
+    note: "topshiriqdagi misol; mehnatga haq to'lash bobi"
+    expected: {document: tsue_moliyaviy.pdf, pages: [131, 132, 133, 134, 135, 136, 137, 138, 139, 140]}
+
+  - id: tsue-time-based
+    query: "maosh xodimning ishlagan soatlariga qarab beriladi"
+    note: "hujjatda: vaqtbay shakli, sarflangan vaqt va tarif stavkasi"
+    expected: {document: tsue_moliyaviy.pdf, pages: [137, 138, 139]}
+
+  - id: tsue-piecework
+    query: "bajarilgan ish hajmiga qarab haq to'lash tizimi"
+    note: "hujjatda: ishbay ish haqi shakli"
+    expected: {document: tsue_moliyaviy.pdf, pages: [134, 135, 136]}
+
+  - id: tsue-vacation
+    query: "dam olish davri uchun pul qanday hisoblanadi"
+    note: "hujjatda: ta'til haqi, o'rtacha oylik ish haqi"
+    expected: {document: tsue_moliyaviy.pdf, pages: [140, 141]}
+
+  - id: tsue-sick-leave
+    query: "kasal bo'lib ishga chiqmagan xodimga qancha to'lanadi"
+    note: "hujjatda: vaqtinchalik ish qobiliyatini yo'qotganlik nafaqasi"
+    expected: {document: tsue_moliyaviy.pdf, pages: [141, 142]}
+
+  - id: tsue-deductions
+    query: "maoshdan qanday pullar ushlab qolinadi"
+    note: "hujjatda: ish haqidan ushlanmalar, aliment, ijro varaqalari"
+    expected: {document: tsue_moliyaviy.pdf, pages: [142, 143, 144, 145]}
+
+  - id: tsue-depreciation
+    query: "uskuna va binolarning eskirishini hisoblash yo'llari"
+    note: "hujjatda: asosiy vositalarga amortizatsiya hisoblash usullari"
+    expected: {document: tsue_moliyaviy.pdf, pages: [109, 110, 111, 112, 113]}
+
+  - id: tsue-inventory
+    query: "ombordagi mollarni sanab tekshirish tartibi"
+    note: "hujjatda: inventarizatsiya o'tkazish, komissiya"
+    expected: {document: tsue_moliyaviy.pdf, pages: [98, 99]}
+
+  - id: tsue-cash
+    query: "naqd pullar bilan bog'liq amallarni hisobga olish"
+    note: "hujjatda: kassa operatsiyalarini hisobga olish"
+    expected: {document: tsue_moliyaviy.pdf, pages: [58, 59, 60]}
+
+  - id: tsue-breakeven
+    query: "foyda ham, zarar ham bo'lmaydigan sotuv hajmi"
+    note: "hujjatda: zararsizlik nuqtasi"
+    expected: {document: tsue_moliyaviy.pdf, pages: [196, 197]}
+
+  # --- Ziyonet metodik qo'llanma (83 sahifa, KIRILL) -----------------------------------
+  - id: zn-essay-types
+    query: "o'quvchilar yozadigan insho turlari"
+    note: "lotin so'rov -> kirill hujjat; иншо турлари"
+    expected: {document: ziyonet_1468.pdf, pages: [39, 41, 42, 44, 45]}
+
+  - id: zn-brainstorm
+    query: "darsda o'quvchilar erkin fikr aytadigan faol usul"
+    note: "hujjatda: ақлий ҳужум, интерфаол методлар"
+    expected: {document: ziyonet_1468.pdf, pages: [59, 60]}
+
+  - id: zn-state-language-law
+    query: "davlat tili to'g'risidagi qonun qachon qabul qilingan"
+    note: "hujjatda: 1989 йил 21 октябрда «Давлат тили ҳақида»ги Қонун"
+    expected: {document: ziyonet_1468.pdf, pages: [17, 18]}
+
+  - id: zn-spelling-rules
+    query: "yangi imlo qoidalari qachon tasdiqlandi"
+    note: "hujjatda: 1995 йилнинг 24 августида ... имло қоидалари тасдиқланди"
+    expected: {document: ziyonet_1468.pdf, pages: [18]}
+
+  - id: zn-speech-culture
+    query: "to'g'ri va chiroyli gapirish madaniyati nima"
+    note: "hujjatda: нутқ маданияти – тил нормаларини эгалламоқ"
+    expected: {document: ziyonet_1468.pdf, pages: [38]}
+
+  - id: zn-written-speech-cyr
+    query: "ўқувчиларнинг ёзма нутқини ўстириш"
+    note: "kirill so'rov; hujjatda: ёзма нутқини шакллантириш, баён"
+    expected: {document: ziyonet_1468.pdf, pages: [42, 43]}
+
+  - id: zn-dictation
+    query: "nazorat uchun yozdiriladigan matn"
+    note: "hujjatda: назорат диктанти (амалий машғулот)"
+    expected: {document: ziyonet_1468.pdf, pages: [20, 21]}
+
+  # --- stat.uz: ishchi kuchi harakati metodikasi (7 sahifa, lotin, OCR) -----------------
+  - id: st-turnover
+    query: "ishga olingan va ishdan ketgan xodimlar nisbati ko'rsatkichlari"
+    note: "hujjatda: ishga qabul qilish / ishdan bo'shash aylanmasi koeffisienti"
+    expected: {document: stat_ilova.pdf, pages: [4]}
+
+  - id: st-jobs-source
+    query: "tashkilotlardagi ish joylari haqidagi ma'lumotlar qaysi hisobotlardan olinadi"
+    note: "hujjatda: ish o'rinlari soni ... mehnat hisoboti asosida shakllantiriladi"
+    expected: {document: stat_ilova.pdf, pages: [3]}
+
+  # --- stat.uz: ish haqi tabaqalanishi (12 sahifa, sifatsiz OCR) ------------------------
+  - id: st77-median
+    query: "xodimlarni maosh bo'yicha teng ikkiga ajratadigan qiymatni topish"
+    note: "hujjatda: ish haqi medianasini hisoblash"
+    expected: {document: stat_77.pdf, pages: [2, 3, 4]}
+
+  - id: st77-inequality
+    query: "eng ko'p va eng kam maosh oluvchilar o'rtasidagi tafovut koeffitsiyenti"
+    note: "hujjatda: tabaqalanish koeffitsiyenti (detsil, kvintil, kvartil)"
+    expected: {document: stat_77.pdf, pages: [4, 5, 6, 7]}
+
+  - id: st77-quartile
+    query: "xodimlarni maoshiga ko'ra to'rt teng guruhga bo'lish"
+    note: "hujjatda: kvartil, kvartil tabaqalanish koeffitsiyenti"
+    expected: {document: stat_77.pdf, pages: [2, 4, 6, 7]}
+
+negatives:
+  - "futbol bo'yicha jahon chempionati natijalari"
+  - "palov tayyorlash retsepti"
+  - "kosmosga uchgan birinchi odam"

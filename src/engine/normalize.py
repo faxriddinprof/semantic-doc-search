@@ -62,6 +62,9 @@ _WORD_RE = re.compile(r"[^\W\d_]+")
 # OCR apostrofni nuqta deb o'qigan: "to.g.risidagi" -> "to'g'risidagi"
 _OCR_APOSTROPHE_RE = re.compile(r"(?<=[a-z'])([og])\.(?=[a-z])|(?<![\w.])([og])\.(?=[a-z]{2})")
 
+# Kamida 2 ta À-ÿ belgili so'z — cp1251 mojibake nomzodi (yakuniy qaror fix_mojibake'da)
+_MOJIBAKE_RE = re.compile(r"\S*[\xc0-\xff]\S*[\xc0-\xff]\S*")
+
 # Shrift ғ harfini Қ deb kodlagan holat: so'z ichidagi (kichik harfdan keyingi) Қ
 _MIDWORD_QA_RE = re.compile(r"(?<=[а-яёўқҳ])Қ")
 
@@ -117,30 +120,71 @@ def _ocr_apostrophe(match: re.Match[str]) -> str:
     return (match.group(1) or match.group(2)) + "'"
 
 
-def fix_mixed_script(text: str) -> str:
-    """Bir so'z ichida aralashgan lotin/kirill gomogliflarini tiklaydi.
+def _script_votes(text: str) -> tuple[int, int]:
+    """(kirill, lotin) — faqat gomoglifi YO'Q harflar sanaladi.
 
-    So'zning alifbosi gomoglifi yo'q harflar ovozi bilan aniqlanadi (teng bo'lsa — jami
-    harflar soni, u ham teng bo'lsa — lotin, zamonaviy o'zbek matnlarining asosiy yozuvi).
-    Boshqa alifbodagi gomogliflar shu alifboga o'tkaziladi, gomoglifi yo'q harflar o'zgarmaydi.
+    "Ьuпdа" da u, d — faqat lotinda bor; Ь, п, а esa ikkala alifboda ham bir xil
+    ko'rinadi, shuning uchun alifboni aniqlashda ular "ovoz bermaydi".
+    (maketrans kalitlari — belgi kodlari, shuning uchun ord())
     """
+    cyr = sum(ord(ch) not in _CYR_TO_LAT_HOMOGLYPHS for ch in _CYRILLIC_RE.findall(text))
+    lat = sum(ord(ch) not in _LAT_TO_CYR_HOMOGLYPHS for ch in _LATIN_RE.findall(text))
+    return cyr, lat
+
+
+def fix_mixed_script(text: str) -> str:
+    """Lotin/kirill gomogliflarini asl alifbosiga qaytaradi.
+
+    1) Aralash so'z ("Ьuпdа", "Fуломов"): alifbo so'zning o'zidagi gomoglifsiz harflar
+       ovozi bilan aniqlanadi (teng bo'lsa — jami harflar, u ham teng bo'lsa — lotin).
+    2) Faqat gomogliflardan iborat so'z ("3-ЬоЬ" = "3-bob"): so'zning o'zi hech narsa
+       demaydi, shuning uchun MATN konteksti hal qiladi — matn aniq bir alifboda
+       bo'lsa (5 barobar ustunlik), so'z shu alifboga o'tkaziladi.
+    """
+    cyr_total, lat_total = _script_votes(text)
+    if lat_total > 5 * cyr_total:
+        context = "lat"
+    elif cyr_total > 5 * lat_total:
+        context = "cyr"
+    else:
+        context = None
 
     def repair(match: re.Match[str]) -> str:
         word = match.group()
         cyr = _CYRILLIC_RE.findall(word)
         lat = _LATIN_RE.findall(word)
-        if not cyr or not lat:
-            return word
-        # (maketrans kalitlari — belgi kodlari, shuning uchun ord())
-        # Ovoz faqat gomoglifi YO'Q harflar bilan: "Ьuпdа" da u, d — faqat lotinda bor,
-        # Ь, п, а esa ikkala alifboda ham bir xil ko'rinadi, shuning uchun ular hisobga olinmaydi.
-        cyr_votes = sum(ord(ch) not in _CYR_TO_LAT_HOMOGLYPHS for ch in cyr)
-        lat_votes = sum(ord(ch) not in _LAT_TO_CYR_HOMOGLYPHS for ch in lat)
-        if (cyr_votes, len(cyr)) > (lat_votes, len(lat)):
-            return word.translate(_LAT_TO_CYR_HOMOGLYPHS)
-        return word.translate(_CYR_TO_LAT_HOMOGLYPHS)
+        if cyr and lat:
+            cyr_votes, lat_votes = _script_votes(word)
+            if (cyr_votes, len(cyr)) > (lat_votes, len(lat)):
+                return word.translate(_LAT_TO_CYR_HOMOGLYPHS)
+            return word.translate(_CYR_TO_LAT_HOMOGLYPHS)
+        if len(word) >= 2 and _script_votes(word) == (0, 0):
+            if context == "lat" and cyr:
+                return word.translate(_CYR_TO_LAT_HOMOGLYPHS)
+            if context == "cyr" and lat:
+                return word.translate(_LAT_TO_CYR_HOMOGLYPHS)
+        return word
 
     return _WORD_RE.sub(repair, text)
+
+
+def fix_mojibake(text: str) -> str:
+    """Windows-1251 da saqlangan kirill matn Latin-1 deb o'qilgan holat:
+    "Êåëèøèê âà" -> "Келишик ва". O'zbek lotin matnida À-ÿ oralig'idagi belgilar deyarli
+    uchramaydi, shuning uchun so'z harflarining ko'pchiligi (va kamida 2 tasi) shu
+    oraliqda bo'lsa — bu mojibake. "Café" kabi so'zlarga tegilmaydi."""
+
+    def decode(match: re.Match[str]) -> str:
+        word = match.group()
+        suspicious = sum("\xc0" <= ch <= "\xff" for ch in word)
+        letters = sum(ch.isalpha() for ch in word)
+        if suspicious < 2 or suspicious * 2 <= letters:
+            return word
+        return "".join(
+            bytes([ord(ch)]).decode("cp1251") if "\xc0" <= ch <= "\xff" else ch for ch in word
+        )
+
+    return _MOJIBAKE_RE.sub(decode, text)
 
 
 def repair_font_substitutions(pages: Sequence[str]) -> list[str]:
@@ -172,6 +216,7 @@ def clean_page_text(text: str) -> str:
     text = unicodedata.normalize("NFC", text).replace(_SOFT_HYPHEN, "")
     text = text.translate(_GLYPH_TABLE)
     text = _PUA_RE.sub("•", text)
+    text = fix_mojibake(text)
     text = fix_mixed_script(text)
     text = text.replace("\r\n", "\n").replace("\r", "\n")
     text = _HYPHEN_BREAK_RE.sub(r"\1\2", text)

@@ -4,6 +4,7 @@ from engine.normalize import (
     clean_page_text,
     cyrillic_to_latin,
     fix_mixed_script,
+    fix_mojibake,
     normalize_text,
     repair_font_substitutions,
     strip_boilerplate,
@@ -150,3 +151,25 @@ def test_repair_font_substitution_when_document_has_no_gh():
 def test_repair_font_substitution_skips_normal_documents():
     pages = ["тўғри", "машҚулот тўҚри боҚлиқ луҚат урҚу"]  # ғ bor -> shrift normal
     assert repair_font_substitutions(pages) == pages
+
+
+def test_fix_mojibake_restores_cp1251_cyrillic():
+    # Ziyonet hujjatidan haqiqiy satr (manbaning o'zida "кўнакчи" deb yozilgan)
+    assert fix_mojibake("6. Êåëèøèê âà êўíàê÷è.") == "6. Келишик ва кўнакчи."
+    assert fix_mojibake("Café va ish haqi") == "Café va ish haqi"  # 1 ta belgi — tegilmaydi
+
+
+def test_homoglyph_only_word_follows_page_script():
+    # "ЬоЬ" faqat gomogliflardan iborat — lotin matnda "bob"
+    assert fix_mixed_script("3-ЬоЬ. Ish haqi medianasini hisoblash tartibi") == (
+        "3-bob. Ish haqi medianasini hisoblash tartibi"
+    )
+    # Kirill matndagi lotin gomoglif so'z kirillga
+    assert (
+        fix_mixed_script("Мавзу: XX аср ўзбек адабиёти тарихи")
+        == "Мавзу: ХХ аср ўзбек адабиёти тарихи"
+    )
+
+
+def test_homoglyph_only_word_untouched_without_clear_context():
+    assert fix_mixed_script("ЬоЬ") == "ЬоЬ"
