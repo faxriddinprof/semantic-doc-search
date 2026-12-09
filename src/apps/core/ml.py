@@ -18,17 +18,21 @@ from engine.retrieval import SentenceTransformerEmbedder
 from engine.search import SearchConfig, SearchEngine
 
 logger = logging.getLogger(__name__)
-_lock = threading.Lock()
 
 
 def _singleton[T](factory: Callable[[], T]) -> Callable[[], T]:
-    """Thread-safe lazy singleton (double-checked locking)."""
+    """Thread-safe lazy singleton (double-checked locking).
+
+    Har singleton'ning O'Z qulfi bor: get_search_engine() ichida get_embedder()
+    chaqiriladi — umumiy (qayta kirib bo'lmaydigan) qulf deadlock beradi.
+    """
     instance: list[T] = []
+    lock = threading.Lock()
 
     @wraps(factory)
     def get() -> T:
         if not instance:
-            with _lock:
+            with lock:
                 if not instance:
                     instance.append(factory())
         return instance[0]

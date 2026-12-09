@@ -26,6 +26,16 @@ dev = [
 [tool.uv]
 package = false
 
+# Linux (Docker/server): faqat CPU torch — CUDA'li variant obrazni ~3 GB kattalashtiradi.
+# macOS/Windows: PyPI'dagi standart torch.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "config.settings"
 pythonpath = ["src"]

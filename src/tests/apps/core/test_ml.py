@@ -34,3 +34,22 @@ def test_reranker_can_be_disabled_by_settings():
             assert ml.get_reranker() is None
     finally:
         ml.get_reranker.cache_clear()
+
+
+def test_nested_singletons_do_not_deadlock():
+    """Regressiya: get_search_engine() ichida get_embedder() chaqirilardi va umumiy
+    qulf tufayli birinchi qidiruv so'rovi abadiy osilib qolardi."""
+
+    @ml._singleton
+    def inner():
+        return object()
+
+    @ml._singleton
+    def outer():
+        return inner()
+
+    result = []
+    thread = threading.Thread(target=lambda: result.append(outer()), daemon=True)
+    thread.start()
+    thread.join(timeout=2)
+    assert result and result[0] is inner()

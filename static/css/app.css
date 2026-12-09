@@ -124,6 +124,7 @@ kbd { font: 12px ui-monospace, monospace; color: var(--muted); border: 1px solid
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* --- Natijalar --- */
+.notice { padding: 12px 16px; margin: 0 0 14px; border-radius: 12px; background: var(--warning-soft); color: var(--warning); font-size: 14px; border: 1px solid color-mix(in srgb, var(--warning) 25%, transparent); }
 .results { max-width: 860px; margin: 8px auto 40px; }
 .results__meta { color: var(--muted); font-size: 14px; margin: 18px 4px 12px; }
 .results__meta b { color: var(--text); }

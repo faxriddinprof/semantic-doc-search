@@ -54,6 +54,9 @@
       <p class="results__meta">
         <b>{{ response.results|length }}</b> ta eng mos natija · {{ response.searched_chunks }} ta parcha ichidan · {{ response.took_ms|floatformat:0 }} ms
       </p>
+      {% if response.results.0.similarity_percent < 20 %}
+      <div class="notice">Hujjatlarda bu so'rovga aniq mos joy topilmadi — quyida eng yaqin, lekin past ishonchli parchalar. So'rovni boshqacha ifodalab ko'ring.</div>
+      {% endif %}
       {% for result in response.results %}{% include "components/result_card.html" %}{% endfor %}
       <p class="results__note">Foiz — cross-encoder (bge-reranker-v2-m3) bahosi: so'rov va parcha birgalikda o'qilib, «shu parcha savolga javob beradimi» ehtimoli. Natijalar shu foiz bo'yicha tartiblangan.</p>
     {% elif not ready_documents %}
