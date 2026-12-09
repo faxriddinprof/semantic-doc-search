@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}Hujjatlar{% endblock %}
+
+{% block content %}
+<section>
+  <h1>Hujjatlar</h1>
+  {% include "components/upload_zone.html" %}
+
+  {% partialdef document_list inline %}
+  <ul id="document-list">
+    {% for document in documents %}
+      {% include "components/document_row.html" %}
+    {% empty %}
+      {% include "components/empty_state.html" with message="Hali hujjat yuklanmagan" %}
+    {% endfor %}
+  </ul>
+  {% endpartialdef %}
+</section>
+{% endblock %}

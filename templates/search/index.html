@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="search-hero">
+  <h1>Hujjatlar ichidan ma'no bo'yicha qidiruv</h1>
+  <form role="search">
+    <input type="search" name="q" placeholder="Masalan: ish haqi qanday hisoblanadi" autofocus>
+  </form>
+</section>
+
+{% partialdef results inline %}
+<section id="results"></section>
+{% endpartialdef %}
+{% endblock %}

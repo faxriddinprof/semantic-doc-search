@@ -1,0 +1,9 @@
+# Qidiruv sifatini baholash to'plami.
+# Har bir so'rov ataylab hujjatdagi so'zlardan BOSHQACHA yoziladi (parafraza),
+# `expected` — to'g'ri javob turgan hujjat va sahifa(lar).
+#
+# - query: "ish haqi qanday hisoblanadi"
+#   expected:
+#     - document: "mehnat_kodeksi.pdf"
+#       pages: [45, 46]
+queries: []

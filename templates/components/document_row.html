@@ -1,0 +1,6 @@
+{# Hujjatlar ro'yxatidagi bitta qator #}
+<li id="document-{{ document.pk }}">
+  <span>{{ document.title }}</span>
+  <span>{{ document.page_count }} sahifa</span>
+  {% include "components/status_badge.html" %}
+</li>

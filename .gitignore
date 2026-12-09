@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Muhit
+.env
+
+# Ish vaqtidagi ma'lumotlar (DB, yuklangan PDF'lar, modellar)
+data/
+staticfiles/
+static/css/app.css
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store

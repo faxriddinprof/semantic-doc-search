@@ -1,0 +1,23 @@
+{% load static %}<!DOCTYPE html>
+<html lang="uz" x-data="theme" :class="{ 'dark': dark }">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Ma'no bo'yicha qidiruv{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <script defer src="{% static 'js/app.js' %}"></script>
+  {% comment %} htmx va alpine.js `static/vendor/` dan ulanadi (frontend bosqichida) {% endcomment %}
+</head>
+<body class="min-h-screen" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  <header class="site-header">
+    <nav>
+      <a href="{% url 'search:index' %}">Qidiruv</a>
+      <a href="{% url 'documents:index' %}">Hujjatlar</a>
+    </nav>
+  </header>
+
+  <main>{% block content %}{% endblock %}</main>
+
+  <div id="toasts" aria-live="polite"></div>
+</body>
+</html>

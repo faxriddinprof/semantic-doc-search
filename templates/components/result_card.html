@@ -1,0 +1,9 @@
+{# Qidiruv natijasi: fayl nomi, sahifa, parcha, o'xshashlik foizi #}
+<article class="result-card">
+  <header>
+    <span>{{ result.document_title }}</span>
+    <span>{{ result.page_number }}-sahifa</span>
+    <span>{{ result.similarity_percent|floatformat:0 }}%</span>
+  </header>
+  <p>{{ result.text }}</p>
+</article>
