@@ -17,12 +17,29 @@ bilan ko'rsatiladi.
 
 Faqat **Docker** kerak. Python, kutubxonalar va baza qo'lda o'rnatilmaydi.
 
-```bash
-git clone https://github.com/faxriddinprof/semantic-doc-search.git && cd semantic-doc-search
-docker compose up --build -d
-```
+1. Repozitoriyni yuklab olish:
 
-Ilova manzili: **http://localhost:8000**. Boshqa portda ishga tushirish: `PORT=8080 docker compose up -d`.
+   ```bash
+   git clone https://github.com/faxriddinprof/semantic-doc-search.git
+   cd semantic-doc-search
+   ```
+
+2. Ishga tushirish:
+
+   ```bash
+   docker compose up --build -d
+   ```
+
+3. Brauzerda ochish: **http://localhost:8000**
+
+Boshqa foydali buyruqlar:
+
+```bash
+PORT=8080 docker compose up -d     # boshqa portda ishga tushirish
+docker compose logs -f worker      # indekslash jarayonini kuzatish
+docker compose down                # to'xtatish (ma'lumotlar saqlanib qoladi)
+docker compose down -v             # to'xtatish va barcha ma'lumotlarni o'chirish
+```
 
 | | |
 |---|---|
