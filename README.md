@@ -6,6 +6,7 @@ bilan ko'rsatiladi.
 
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![Django](https://img.shields.io/badge/Django-6.0-092E20?logo=django&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17%20%2B%20pgvector-4169E1?logo=postgresql&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-CPU-EE4C2C?logo=pytorch&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 
@@ -37,7 +38,7 @@ Faqat **Docker** kerak. Python, kutubxonalar va baza qo'lda o'rnatilmaydi.
 | Bosqich | Vaqt |
 |---|---|
 | `git clone` (sinov PDF'lari bilan ~10 MB) | < 1 daqiqa |
-| Tizim paketlari (Tesseract) va Python kutubxonalari | ~2–3 daqiqa |
+| Tizim paketlari (Tesseract), Python kutubxonalari, PostgreSQL obrazi | ~2–3 daqiqa |
 | Modellarni yuklab olish (~4.5 GB) | ~6–7 daqiqa (internet tezligiga bog'liq) |
 | Docker obrazini yig'ish | ~3 daqiqa |
 | Konteynerlar ishga tushishi, modellar xotiraga yuklanishi | ~30 soniya |
@@ -63,14 +64,17 @@ docker compose down -v             # to'xtatish va barcha ma'lumotlarni o'chiris
 | Sinov fayllari | [`docs/samples/`](docs/samples/): 4 ta haqiqiy o'zbekcha PDF |
 
 <details>
-<summary>Docker'siz ishga tushirish (dasturchilar uchun)</summary>
+<summary>Lokal ishlab chiqish (dasturchilar uchun)</summary>
+
+Kerak: [uv](https://docs.astral.sh/uv/) va Docker (faqat PostgreSQL uchun; u `127.0.0.1:5433` da ochiladi).
 
 ```bash
-make install migrate    # uv sync + migratsiyalar
+make install migrate    # uv sync + PostgreSQL konteyneri + migratsiyalar
 make worker             # 1-terminal: fonda indekslash
 make run                # 2-terminal: http://127.0.0.1:8000
-make test               # 136 test, og'ir modellarsiz, < 1 s
-make eval               # sifatni haqiqiy modellar bilan o'lchash
+make test               # 137 test, og'ir modellarsiz, ~2 s
+make eval               # modellarni xotiradagi korpusda solishtirish
+make eval-db            # ilovaning o'zini (PostgreSQL yo'li) o'lchash
 make stats              # statistik tahlil (ishonch oraliqlari)
 ```
 </details>
@@ -142,9 +146,10 @@ src/
 │   └── search/             qidiruv servisi: pgvector + BM25 nomzodlari, engine'ga uzatish
 ├── config/                 sozlamalar (12-factor, env orqali)
 ├── evaluation/             so'rovlar to'plami, baholash, statistik tahlil
-└── tests/                  136 test; struktura src/ ni takrorlaydi
+└── tests/                  137 test (PostgreSQL'da); struktura src/ ni takrorlaydi
 templates/ · static/        UI (o'zbek tilida, yorug'/qorong'i rejim)
 docker/ · Dockerfile        obraz, entrypoint, gunicorn
+compose.dev.yml             lokal ishlab chiqishda bazani mashinaga ochish
 docs/                       baholash hisobotlari, sinov PDF'lari, skrinshotlar
 ```
 
@@ -248,7 +253,12 @@ Hit@1 uchun aniq McNemar testi):
 
 **Cheklov.** n = 22 ta so'rov kichik namuna: oraliqlar keng, ±0.05 dan kichik farqlarni ajratib
 bo'lmaydi. So'rovlar muallif tomonidan tuzilgan (annotatsiya bir kishilik).
-Qayta ishlab chiqarish: `make eval`, so'ng `make stats`.
+**Production yo'li alohida tekshirilgan.** Yuqoridagi raqamlar modellarni xotiradagi korpusda
+solishtirish natijasi. Ilovaning o'zi (PostgreSQL: pgvector HNSW + SQL statistikali BM25) shu
+22 so'rovda alohida o'lchandi va har bir so'rov bo'yicha **aynan bir xil o'rinlar** berdi
+(MRR 0.845, Hit@10 1.00). HNSW top-50 nomzodlari aniq qidiruv bilan 50/50 mos keldi.
+
+Qayta ishlab chiqarish: `make eval`, `make eval-db`, `make stats`.
 Batafsil: [docs/evaluation/](docs/evaluation/README.md).
 
 ---
