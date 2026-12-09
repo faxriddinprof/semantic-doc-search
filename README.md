@@ -71,6 +71,7 @@ make worker             # 1-terminal: fonda indekslash
 make run                # 2-terminal: http://127.0.0.1:8000
 make test               # 136 test, og'ir modellarsiz, < 1 s
 make eval               # sifatni haqiqiy modellar bilan o'lchash
+make stats              # statistik tahlil (ishonch oraliqlari)
 ```
 </details>
 
@@ -242,7 +243,7 @@ Hit@1 uchun aniq McNemar testi):
 
 **Cheklov.** n = 22 ta so'rov kichik namuna: oraliqlar keng, ±0.05 dan kichik farqlarni ajratib
 bo'lmaydi. So'rovlar muallif tomonidan tuzilgan (annotatsiya bir kishilik).
-Qayta ishlab chiqarish: `make eval`, so'ng `cd src && uv run python -m evaluation.stats`.
+Qayta ishlab chiqarish: `make eval`, so'ng `make stats`.
 Batafsil: [docs/evaluation/](docs/evaluation/README.md).
 
 ---

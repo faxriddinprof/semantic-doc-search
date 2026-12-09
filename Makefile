@@ -1,30 +1,49 @@
-.PHONY: install run worker migrate test lint fmt eval up
+.DEFAULT_GOAL := help
+.PHONY: help up down logs install migrate run worker test lint fmt eval stats
 
+MANAGE := uv run python src/manage.py
+DEV_ENV := DJANGO_DEBUG=1  # lokal rejim: statik fayllar collectstatic'siz beriladi
+
+help:         ## Buyruqlar ro'yxati
+	@grep -E '^[a-z]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-9s %s\n", $$1, $$2}'
+
+# --- Docker (asosiy usul) ---------------------------------------------------
+up:           ## Docker: build va ishga tushirish (web + worker) -> http://localhost:8000
+	docker compose up --build -d
+
+down:         ## Docker: to'xtatish (ma'lumotlar saqlanadi)
+	docker compose down
+
+logs:         ## Docker: loglarni kuzatish
+	docker compose logs -f
+
+# --- Lokal ishlab chiqish (uv kerak) ----------------------------------------
 install:      ## Python kutubxonalarini o'rnatish
 	uv sync
 
 migrate:      ## Ma'lumotlar bazasi migratsiyalari
-	uv run python src/manage.py migrate
+	$(MANAGE) migrate
 
-run: migrate  ## Lokal ishga tushirish
-	uv run python src/manage.py runserver
+run: migrate  ## Veb-server -> http://127.0.0.1:8000
+	$(DEV_ENV) $(MANAGE) runserver
 
-worker:       ## Fon indekslash jarayoni (alohida terminalda)
-	uv run python src/manage.py db_worker
+worker:       ## Fon indekslash (alohida terminalda)
+	$(DEV_ENV) $(MANAGE) db_worker
 
-up:           ## Docker: web + worker
-	docker compose up --build -d
-
-test:         ## Testlar
+# --- Sifat ------------------------------------------------------------------
+test:         ## Testlar (og'ir modellarsiz, < 1 s)
 	uv run pytest
 
-lint:         ## Kod sifatini tekshirish
+lint:         ## Linter va format tekshiruvi
 	uv run ruff check src
 	uv run ruff format --check src
 
-fmt:          ## Kodni formatlash
+fmt:          ## Kodni avtomatik formatlash
 	uv run ruff check --fix src
 	uv run ruff format src
 
-eval:         ## Qidiruv sifatini baholash (docs/evaluation/RESULTS.md)
+eval:         ## Qidiruv sifatini baholash -> docs/evaluation/RESULTS.md
 	cd src && uv run python -m evaluation.run_eval --report ../docs/evaluation/RESULTS.md
+
+stats:        ## Baholashning statistik tahlili (ishonch oraliqlari, juftlangan testlar)
+	cd src && uv run python -m evaluation.stats
