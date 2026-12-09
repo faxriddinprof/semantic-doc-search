@@ -32,6 +32,20 @@ Faqat **Docker** kerak. Python, kutubxonalar va baza qo'lda o'rnatilmaydi.
 
 3. Brauzerda ochish: **http://localhost:8000**
 
+**Kutiladigan vaqt** (birinchi marta; 100 Mbit/s internet, 8 yadroli CPU'da o'lchangan):
+
+| Bosqich | Vaqt |
+|---|---|
+| `git clone` (sinov PDF'lari bilan ~10 MB) | < 1 daqiqa |
+| Tizim paketlari (Tesseract) va Python kutubxonalari | ~2–3 daqiqa |
+| Modellarni yuklab olish (~4.5 GB) | ~6–7 daqiqa (internet tezligiga bog'liq) |
+| Docker obrazini yig'ish | ~3 daqiqa |
+| Konteynerlar ishga tushishi, modellar xotiraga yuklanishi | ~30 soniya |
+| **Jami: clone'dan ishlaydigan sahifagacha** | **~12–15 daqiqa** |
+
+Keyingi ishga tushirishlar bir necha soniya oladi: hamma narsa obrazda saqlanadi.
+PDF indekslash vaqti hajmga bog'liq, CPU'da 83 sahifali hujjat ~4.5 daqiqa.
+
 Boshqa foydali buyruqlar:
 
 ```bash
@@ -43,7 +57,7 @@ docker compose down -v             # to'xtatish va barcha ma'lumotlarni o'chiris
 
 | | |
 |---|---|
-| Birinchi build | ~10 daqiqa: modellar (~4.5 GB) obrazga yuklanadi, keyin internet kerak emas |
+| Internet | faqat build paytida kerak; modellar obrazga yuklanadi |
 | Jarayonlar | `web` (gunicorn) + `worker` (fonda indekslash); ma'lumotlar `app-data` volume'ida |
 | Xotira | ~5 GB RAM. Kam resursli server uchun: `RERANKER_ENABLED=0` (−2.5 GB, sifat pasayadi) |
 | Sinov fayllari | [`docs/samples/`](docs/samples/): 4 ta haqiqiy o'zbekcha PDF |
