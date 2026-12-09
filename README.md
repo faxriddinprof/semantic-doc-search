@@ -32,7 +32,7 @@ Faqat **Docker** kerak. Python, kutubxonalar va baza qo'lda o'rnatilmaydi.
 
 3. Brauzerda ochish: **http://localhost:8000**
 
-**Kutiladigan vaqt** (birinchi marta; 100 Mbit/s internet, 8 yadroli CPU'da o'lchangan):
+**Kutiladigan vaqt** (birinchi marta; MacBook M3 Pro'da Docker bilan o'lchangan):
 
 | Bosqich | Vaqt |
 |---|---|
