@@ -20,8 +20,8 @@ from pathlib import Path
 
 import pymupdf
 
-from engine.normalize import clean_page_text, repair_font_substitutions, strip_boilerplate
 from engine.schemas import PageText
+from engine.text import clean_page_text, repair_font_substitutions, strip_boilerplate
 
 logger = logging.getLogger(__name__)
 

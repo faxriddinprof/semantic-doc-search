@@ -5,7 +5,7 @@ Shuning uchun turli shkaladagi ballarni (kosinus 0..1 va BM25 0..∞) normallash
 shart emas — bu RRF'ning asosiy afzalligi (Cormack va boshq., 2009; k=60 standart).
 
 RRF bali faqat NOMZODLARNI tanlash uchun ishlatiladi. Foydalanuvchiga ko'rsatiladigan
-foiz va yakuniy tartib boshqa, ma'noli balldan olinadi (qarang: scoring.py).
+foiz va yakuniy tartib boshqa, ma'noli balldan olinadi (qarang: ranking/scoring.py).
 """
 
 from collections import defaultdict

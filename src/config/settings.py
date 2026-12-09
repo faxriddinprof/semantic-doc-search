@@ -27,6 +27,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     # local apps
+    "apps.core",
     "apps.documents",
     "apps.search",
 ]
@@ -105,6 +106,7 @@ SEARCH_ENGINE = {
     "CANDIDATES_K": int(os.environ.get("SEARCH_CANDIDATES_K", "50")),
     "RERANK_K": int(os.environ.get("SEARCH_RERANK_K", "10")),
     "MODELS_DIR": Path(os.environ.get("MODELS_DIR", DATA_DIR / "models")),
+    "DEVICE": os.environ.get("ML_DEVICE") or None,  # cpu / cuda / mps; bo'sh — avtomatik
 }
 
 # --- Loglash --------------------------------------------------------------

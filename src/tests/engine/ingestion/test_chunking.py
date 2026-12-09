@@ -1,4 +1,4 @@
-from engine.chunking import chunk_pages, split_sentences
+from engine.ingestion import chunk_pages, split_sentences
 from engine.schemas import PageText
 
 

@@ -29,11 +29,10 @@ from pathlib import Path
 import numpy as np
 import yaml
 
-from engine.chunking import chunk_pages
-from engine.embeddings import SentenceTransformerEmbedder
-from engine.extraction import extract_pages
-from engine.pipeline import Corpus, SearchConfig, SearchEngine
-from engine.rerank import CrossEncoderReranker
+from engine.ingestion import chunk_pages, extract_pages
+from engine.ranking import CrossEncoderReranker
+from engine.retrieval import SentenceTransformerEmbedder
+from engine.search import Corpus, SearchConfig, SearchEngine
 
 ROOT = Path(__file__).resolve().parents[2]
 logger = logging.getLogger("evaluation")

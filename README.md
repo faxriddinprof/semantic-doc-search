@@ -9,13 +9,13 @@ boshqacha so'zlar bilan yozilsa ham, eng yaqin joylar (fayl, sahifa, parcha, foi
 
 ```
 src/
-  config/          Django sozlamalari (env orqali)
-  apps/documents/  PDF yuklash, ro'yxat, o'chirish, indekslash statusi
-  apps/search/     Qidiruv servisi va xotiradagi vektor indeks
-  engine/          Django'siz ML yadrosi: extraction → normalize → chunking →
-                   embeddings + BM25 → fusion → rerank → scoring
-  evaluation/      Qidiruv sifatini o'lchash (Recall@k, MRR)
-  tests/
-templates/         Django shablonlari (HTMX + Alpine.js + Tailwind)
-static/            CSS/JS manbalari
+  config/        Django sozlamalari
+  apps/          Django qatlami: core (ML registri), documents, search
+  engine/        ML yadrosi (Django'siz): text → ingestion → retrieval → ranking → search
+  evaluation/    qidiruv sifatini o'lchash
+  tests/         kod strukturasini takrorlaydi
+templates/ static/   frontend
+docs/            arxitektura, baholash natijalari, sinov PDF'lari
 ```
+
+Batafsil: [docs/architecture.md](docs/architecture.md).

@@ -1,6 +1,6 @@
 import pytest
 
-from engine.extraction import OcrConfig, PdfError, count_pages, extract_pages
+from engine.ingestion import OcrConfig, PdfError, count_pages, extract_pages
 
 
 def test_extracts_text_per_page_with_page_numbers(make_pdf):

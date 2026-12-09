@@ -3,43 +3,22 @@
     indekslash:  PDF -> sahifalar -> normalizatsiya -> parchalar -> vektorlar
     qidiruv:     so'rov -> normalizatsiya -> dense + BM25 -> RRF -> rerank -> top-k
 
-`Corpus` — xotiradagi indeks (parchalar matni, vektorlar matritsasi, BM25).
-`SearchEngine` — modellar va qidiruv sozlamalari; korpusni o'zida saqlamaydi,
+`SearchEngine` — modellar va qidiruv sozlamalari; korpusni (corpus.py) o'zida saqlamaydi,
 shuning uchun bitta dvigatel bilan turli korpuslarni (masalan, baholashda) qidirish mumkin.
 """
 
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 import numpy as np
 
-from engine.embeddings import Embedder
-from engine.fusion import reciprocal_rank_fusion
-from engine.lexical import LexicalIndex
-from engine.normalize import normalize_text
-from engine.rerank import Reranker
+from engine.ranking.reranker import Reranker
+from engine.ranking.scoring import cosine_percent, rerank_percent
+from engine.retrieval.dense import Embedder
+from engine.retrieval.fusion import reciprocal_rank_fusion
 from engine.schemas import ScoredCandidate
-from engine.scoring import cosine_percent, rerank_percent
-
-
-@dataclass
-class Corpus:
-    ids: list[int]  # tashqi identifikator (Django'da Chunk.pk)
-    texts: list[str]  # model va reranker ko'radigan matn
-    texts_norm: list[str]  # BM25 uchun
-    embeddings: np.ndarray  # (n, dim), L2-normallangan float32
-    # `texts` normalizatsiya qilinganmi? So'rov ham AYNAN shu ko'rinishda modelga beriladi
-    model_text_normalized: bool = True
-    prefix_len: int = 5
-    lexical: LexicalIndex = field(init=False)
-
-    def __post_init__(self) -> None:
-        if len(self.ids) != len(self.texts) or len(self.ids) != len(self.embeddings):
-            raise ValueError("Corpus maydonlari uzunligi mos emas")
-        self.lexical = LexicalIndex(self.texts_norm, prefix_len=self.prefix_len)
-
-    def __len__(self) -> int:
-        return len(self.ids)
+from engine.search.corpus import Corpus
+from engine.text import normalize_text
 
 
 @dataclass(frozen=True)

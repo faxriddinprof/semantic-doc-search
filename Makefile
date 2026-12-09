@@ -1,4 +1,4 @@
-.PHONY: install run migrate test lint fmt
+.PHONY: install run migrate test lint fmt eval
 
 install:      ## Python kutubxonalarini o'rnatish
 	uv sync
@@ -19,3 +19,6 @@ lint:         ## Kod sifatini tekshirish
 fmt:          ## Kodni formatlash
 	uv run ruff check --fix src
 	uv run ruff format src
+
+eval:         ## Qidiruv sifatini baholash (docs/evaluation/RESULTS.md)
+	cd src && uv run python -m evaluation.run_eval --report ../docs/evaluation/RESULTS.md

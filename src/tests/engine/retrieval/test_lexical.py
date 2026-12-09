@@ -1,6 +1,6 @@
 import pytest
 
-from engine.lexical import LexicalIndex, tokenize
+from engine.retrieval import LexicalIndex, tokenize
 
 
 def test_prefix_stemming_unifies_agglutinative_forms():

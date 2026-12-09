@@ -1,6 +1,15 @@
-"""Qidiruv dvigateli yadrosi.
+"""Qidiruv dvigateli yadrosi — Django'siz toza Python + ML.
 
-Bu paket Django'ni import QILMAYDI: u toza Python + ML kodi. Shu tufayli uni
-alohida test qilish, `evaluation/` orqali baholash va kerak bo'lsa boshqa
-loyihada qayta ishlatish mumkin. Django qatlami (apps/) uni faqat chaqiradi.
+Paketlar pipeline tartibida, bog'liqlik faqat yuqoridan pastga:
+
+    text/       O'zbek matni: yozuv, tozalash, normalizatsiya     (hech narsaga bog'liq emas)
+    ingestion/  PDF -> sahifalar -> parchalar                     (-> text)
+    retrieval/  1-bosqich, nomzodlar: dense, BM25, RRF            (-> text)
+    ranking/    2-bosqich, yakuniy tartib va foiz: reranker       (mustaqil)
+    search/     orkestrator: Corpus + SearchEngine                (-> hammasi)
+    schemas.py  bosqichlar orasidagi umumiy ma'lumot turlari
+
+Django qatlami (apps/) engine'ni chaqiradi, engine esa Django'ni HECH QACHON import
+qilmaydi (tests/engine/test_architecture.py buni tekshiradi). Shu tufayli yadroni alohida
+test qilish va evaluation/ orqali baholash mumkin.
 """

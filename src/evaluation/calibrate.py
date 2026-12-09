@@ -22,10 +22,9 @@ from pathlib import Path
 import numpy as np
 import yaml
 
-from engine.embeddings import SentenceTransformerEmbedder
-from engine.pipeline import Corpus, SearchConfig, SearchEngine
-from engine.rerank import CrossEncoderReranker
-from engine.scoring import sigmoid
+from engine.ranking import CrossEncoderReranker, sigmoid
+from engine.retrieval import SentenceTransformerEmbedder
+from engine.search import Corpus, SearchConfig, SearchEngine
 from evaluation.run_eval import ROOT, embed_cached, load_chunks
 
 logger = logging.getLogger("calibrate")
