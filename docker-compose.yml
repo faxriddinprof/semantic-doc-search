@@ -8,10 +8,6 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-docsearch}
     volumes:
       - db-data:/var/lib/postgresql/data
-    ports:
-      # faqat lokal mashinadan (lokal ishlab chiqish va testlar uchun); 5433 —
-      # mashinada o'z PostgreSQL'i (5432) bo'lsa to'qnashmasligi uchun
-      - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U docsearch -d docsearch"]

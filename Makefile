@@ -19,7 +19,7 @@ logs:         ## Docker: loglarni kuzatish
 
 # --- Lokal ishlab chiqish (uv kerak) ----------------------------------------
 db:           ## PostgreSQL + pgvector (Docker, 127.0.0.1:5433) — lokal ish va testlar uchun
-	docker compose up -d db
+	docker compose -f docker-compose.yml -f compose.dev.yml up -d db
 
 install:      ## Python kutubxonalarini o'rnatish
 	uv sync

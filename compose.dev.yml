@@ -1,0 +1,8 @@
+# Faqat lokal ishlab chiqish va testlar uchun: bazani mashinaga ochadi.
+# Asosiy docker-compose.yml bazani tashqariga chiqarmaydi (port to'qnashuvi va xavfsizlik).
+#   docker compose -f docker-compose.yml -f compose.dev.yml up -d db   (yoki: make db)
+services:
+  db:
+    ports:
+      # 5433 — mashinada o'z PostgreSQL'i (5432) bo'lsa to'qnashmasligi uchun
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"
