@@ -1,9 +1,21 @@
+{% load search_tags %}
 {# Qidiruv natijasi: fayl nomi, sahifa, parcha, o'xshashlik foizi #}
-<article class="result-card">
-  <header>
-    <span>{{ result.document_title }}</span>
-    <span>{{ result.page_number }}-sahifa</span>
-    <span>{{ result.similarity_percent|floatformat:0 }}%</span>
-  </header>
-  <p>{{ result.text }}</p>
+<article class="result">
+  <div class="result__rank">{{ forloop.counter }}</div>
+  <div class="result__body">
+    <header class="result__head">
+      <a class="result__title" href="{% url 'documents:file' result.document_id %}#page={{ result.page_number }}" target="_blank" rel="noopener" title="PDF'ni shu sahifada ochish">
+        {% include "components/icons.html" with name="pdf" %}{{ result.document_title }}
+      </a>
+      <span class="chip">{{ result.page_number }}-sahifa</span>
+    </header>
+    <p class="result__text" data-clamp>{{ result.text|highlight:query }}</p>
+  </div>
+  {% with level=result.similarity_percent|score_level %}
+  <div class="score score--{{ level }}" title="O'xshashlik: {{ result.similarity_percent }}%">
+    <div class="score__value">{{ result.similarity_percent|floatformat:0 }}<small>%</small></div>
+    <div class="score__track"><div class="score__fill" style="width: {{ result.similarity_percent|floatformat:0 }}%"></div></div>
+    <div class="score__label">o'xshashlik</div>
+  </div>
+  {% endwith %}
 </article>

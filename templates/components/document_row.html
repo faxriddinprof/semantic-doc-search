@@ -1,6 +1,26 @@
 {# Hujjatlar ro'yxatidagi bitta qator #}
-<li id="document-{{ document.pk }}">
-  <span>{{ document.title }}</span>
-  <span>{{ document.page_count }} sahifa</span>
+<li class="doc-row" id="document-{{ document.pk }}">
+  <div class="doc-row__icon">{% include "components/icons.html" with name="pdf" %}</div>
+  <div class="doc-row__main">
+    <a class="doc-row__title" href="{% url 'documents:file' document.pk %}" target="_blank" rel="noopener">{{ document.title }}</a>
+    <div class="doc-row__meta">
+      {{ document.page_count }} sahifa · {{ document.size_bytes|filesizeformat }} · {{ document.created_at|date:"d.m.Y H:i" }}
+      {% if document.status == "ready" %} · {{ document.chunk_count }} parcha{% endif %}
+    </div>
+    {% if document.status == "processing" or document.status == "pending" %}
+      <div class="progress" role="progressbar" aria-valuenow="{{ document.progress_percent }}" aria-valuemin="0" aria-valuemax="100">
+        <div class="progress__bar{% if document.status == 'pending' %} progress__bar--idle{% endif %}" style="width: {{ document.progress_percent }}%"></div>
+      </div>
+    {% endif %}
+    {% if document.status == "failed" %}<div class="doc-row__error">{{ document.error_message }}</div>{% endif %}
+  </div>
   {% include "components/status_badge.html" %}
+  <form hx-post="{% url 'documents:delete' document.pk %}" hx-target="#document-list" hx-swap="outerHTML"
+        hx-confirm="«{{ document.title }}» va uning indeksi o'chirilsinmi?"
+        method="post" action="{% url 'documents:delete' document.pk %}">
+    {% csrf_token %}
+    <button class="icon-btn icon-btn--danger" type="submit" title="O'chirish" aria-label="O'chirish">
+      {% include "components/icons.html" with name="trash" %}
+    </button>
+  </form>
 </li>

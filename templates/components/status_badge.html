@@ -1,4 +1,5 @@
 {# Hujjat statusi: Navbatda / Indekslanmoqda N% / Tayyor / Xato #}
-<span class="badge badge--{{ document.status }}">
-  {{ document.get_status_display }}{% if document.status == "processing" %} {{ document.progress_percent }}%{% endif %}
+<span class="badge badge--{{ document.status }}"{% if document.error_message %} title="{{ document.error_message }}"{% endif %}>
+  <i class="dot"></i>
+  {% if document.status == "ready" %}Qidiruvga tayyor{% elif document.status == "processing" %}Indekslanmoqda · {{ document.progress_percent }}%{% elif document.status == "pending" %}Navbatda{% else %}Xato{% endif %}
 </span>

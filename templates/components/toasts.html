@@ -1,0 +1,6 @@
+{# Xabarlar (django.contrib.messages). HTMX javobida `oob=True` bilan qayta chiziladi. #}
+<div id="toasts" class="toasts" aria-live="polite"{% if oob %} hx-swap-oob="true"{% endif %}>
+  {% for message in messages %}
+    <div class="toast toast--{{ message.tags }}" role="status">{{ message }}</div>
+  {% endfor %}
+</div>

@@ -3,18 +3,27 @@
 {% block title %}Hujjatlar{% endblock %}
 
 {% block content %}
-<section>
+<section class="page-head">
   <h1>Hujjatlar</h1>
-  {% include "components/upload_zone.html" %}
-
-  {% partialdef document_list inline %}
-  <ul id="document-list">
-    {% for document in documents %}
-      {% include "components/document_row.html" %}
-    {% empty %}
-      {% include "components/empty_state.html" with message="Hali hujjat yuklanmagan" %}
-    {% endfor %}
-  </ul>
-  {% endpartialdef %}
+  <p>Yuklangan PDF'lar avtomatik indekslanadi: matn ajratiladi (kerak bo'lsa OCR), parchalarga bo'linadi va vektorlanadi. «Qidiruvga tayyor» bo'lgach, qidiruvda qatnashadi.</p>
 </section>
+
+{% include "components/upload_zone.html" %}
+
+{% partialdef document_list inline %}
+<section id="document-list" class="card doc-list"
+  {% if polling %}hx-get="{% url 'documents:index' %}?partial=list" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
+  <header class="doc-list__head">
+    <h2>Yuklangan hujjatlar <span class="muted">({{ documents|length }})</span></h2>
+  </header>
+  {% if documents %}
+    <ul class="doc-list__items">
+      {% for document in documents %}{% include "components/document_row.html" %}{% endfor %}
+    </ul>
+  {% else %}
+    {% include "components/empty_state.html" with title="Hali hujjat yo'q" message="Yuqoridagi zonaga PDF tashlang. Sinov uchun repozitoriyda docs/samples/ papkasida tayyor o'zbekcha PDF'lar bor." %}
+  {% endif %}
+  {% if request.headers.hx_request %}{% include "components/toasts.html" with oob=True %}{% endif %}
+</section>
+{% endpartialdef %}
 {% endblock %}

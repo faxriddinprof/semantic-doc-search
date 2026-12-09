@@ -1,4 +1,18 @@
-{# Drag-and-drop yuklash zonasi (bir nechta fayl, progress bilan) #}
-<div class="upload-zone">
-  <p>PDF fayllarni shu yerga tashlang yoki tanlang</p>
-</div>
+{# Drag-and-drop yuklash zonasi: bir nechta fayl, yuklash progressi bilan #}
+<form class="upload-zone" id="upload-form" data-upload-zone
+      hx-post="{% url 'documents:upload' %}" hx-encoding="multipart/form-data"
+      hx-target="#document-list" hx-swap="outerHTML"
+      method="post" action="{% url 'documents:upload' %}" enctype="multipart/form-data">
+  {% csrf_token %}
+  <input id="file-input" class="visually-hidden" type="file" name="files" accept="application/pdf,.pdf" multiple required>
+  <label for="file-input" class="upload-zone__label">
+    {% include "components/icons.html" with name="upload" %}
+    <strong>PDF fayllarni shu yerga tashlang</strong>
+    <span>yoki <u>kompyuterdan tanlang</u> · bir nechta fayl mumkin · har biri {{ max_upload_mb }} MB gacha</span>
+  </label>
+  <div class="upload-zone__progress" hidden>
+    <div class="progress"><div class="progress__bar" data-upload-bar style="width:0"></div></div>
+    <span data-upload-text>Yuklanmoqda…</span>
+  </div>
+  <noscript><button class="btn btn--primary" type="submit">Yuklash</button></noscript>
+</form>

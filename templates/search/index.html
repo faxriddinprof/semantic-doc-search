@@ -1,14 +1,74 @@
 {% extends "base.html" %}
 
 {% block content %}
-<section class="search-hero">
-  <h1>Hujjatlar ichidan ma'no bo'yicha qidiruv</h1>
-  <form role="search">
-    <input type="search" name="q" placeholder="Masalan: ish haqi qanday hisoblanadi" autofocus>
+<section class="hero{% if query %} hero--compact{% endif %}">
+  {% if not query %}
+  <h1>Hujjatlar ichidan <span class="accent">ma'no bo'yicha</span> qidiring</h1>
+  <p class="hero__sub">So'z, ibora yoki butun gap yozing — tizim aynan shu so'zlarni emas, ularning ma'nosini izlaydi. Lotin va kirill yozuvi teng ishlaydi.</p>
+  {% endif %}
+
+  <form class="search" role="search" action="{% url 'search:index' %}" method="get"
+        hx-get="{% url 'search:index' %}" hx-target="#results" hx-swap="outerHTML"
+        hx-push-url="true" hx-indicator="#search-indicator" hx-sync="this:replace">
+    <div class="search__box">
+      {% include "components/icons.html" with name="search" %}
+      <input type="search" name="q" value="{{ query }}" maxlength="500" required
+             placeholder="Masalan: ish haqi qanday hisoblanadi" autocomplete="off" {% if not query %}autofocus{% endif %}
+             aria-label="Qidiruv so'rovi">
+      <kbd title="Qidiruvga o'tish">/</kbd>
+      <button class="btn btn--primary" type="submit">Qidirish</button>
+    </div>
+
+    {% if ready_documents|length > 1 %}
+    <details class="filter"{% if selected_ids %} open{% endif %}>
+      <summary>Hujjatlar bo'yicha cheklash{% if selected_ids %} · {{ selected_ids|length }} ta tanlangan{% endif %}</summary>
+      <div class="filter__chips">
+        {% for doc in ready_documents %}
+        <label class="chip chip--toggle">
+          <input type="checkbox" name="doc" value="{{ doc.pk }}" {% if doc.pk in selected_ids %}checked{% endif %}>
+          <span>{{ doc.title }}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </details>
+    {% endif %}
   </form>
+
+  {% if not query %}
+  <div class="suggestions">
+    <span class="muted">Sinab ko'ring:</span>
+    {% for s in suggestions %}<a class="chip chip--link" href="?q={{ s|urlencode }}">{{ s }}</a>{% endfor %}
+  </div>
+  {% endif %}
 </section>
 
+<div id="search-indicator" class="searching" aria-hidden="true">
+  <div class="spinner"></div>
+  <span>Qidirilmoqda… nomzodlar topildi, reranker ma'no bo'yicha baholamoqda</span>
+</div>
+
 {% partialdef results inline %}
-<section id="results"></section>
+<section id="results" class="results">
+  {% if response %}
+    {% if response.results %}
+      <p class="results__meta">
+        <b>{{ response.results|length }}</b> ta eng mos natija · {{ response.searched_chunks }} ta parcha ichidan · {{ response.took_ms|floatformat:0 }} ms
+      </p>
+      {% for result in response.results %}{% include "components/result_card.html" %}{% endfor %}
+      <p class="results__note">Foiz — cross-encoder (bge-reranker-v2-m3) bahosi: so'rov va parcha birgalikda o'qilib, «shu parcha savolga javob beradimi» ehtimoli. Natijalar shu foiz bo'yicha tartiblangan.</p>
+    {% elif not ready_documents %}
+      {% url 'documents:index' as docs_url %}
+      {% include "components/empty_state.html" with title="Qidiriladigan hujjat yo'q" message="Avval PDF yuklang va indekslanishini kuting." link_url=docs_url link_text="Hujjat yuklash" %}
+    {% else %}
+      {% include "components/empty_state.html" with title="Hech narsa topilmadi" message="Boshqa so'zlar bilan yozib ko'ring yoki hujjat filtrini olib tashlang." %}
+    {% endif %}
+  {% elif not ready_documents %}
+    {% url 'documents:index' as docs_url %}
+    {% include "components/empty_state.html" with title="Boshlash uchun hujjat yuklang" message="Hozircha qidiruvga tayyor hujjat yo'q." link_url=docs_url link_text="Hujjatlar sahifasiga o'tish" %}
+  {% endif %}
+  {% if pending_count %}
+    <p class="results__pending">{{ pending_count }} ta hujjat hali indekslanmoqda — tayyor bo'lgach qidiruvga qo'shiladi.</p>
+  {% endif %}
+</section>
 {% endpartialdef %}
 {% endblock %}

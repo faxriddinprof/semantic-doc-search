@@ -1,23 +1,41 @@
 {% load static %}<!DOCTYPE html>
-<html lang="uz" x-data="theme" :class="{ 'dark': dark }">
+<html lang="uz">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Ma'no bo'yicha qidiruv{% endblock %}</title>
+  <title>{% block title %}Ma'no bo'yicha qidiruv{% endblock %} · Hujjat qidiruv</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");</script>
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <script defer src="{% static 'vendor/htmx.min.js' %}"></script>
   <script defer src="{% static 'js/app.js' %}"></script>
-  {% comment %} htmx va alpine.js `static/vendor/` dan ulanadi (frontend bosqichida) {% endcomment %}
 </head>
-<body class="min-h-screen" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
-  <header class="site-header">
-    <nav>
-      <a href="{% url 'search:index' %}">Qidiruv</a>
-      <a href="{% url 'documents:index' %}">Hujjatlar</a>
-    </nav>
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  <header class="topbar">
+    <div class="container topbar__inner">
+      <a class="brand" href="{% url 'search:index' %}">
+        {% include "components/icons.html" with name="logo" %}
+        <span>Ma'no<b>Qidiruv</b></span>
+      </a>
+      <nav class="nav">
+        {% with url_name=request.resolver_match.view_name %}
+        <a href="{% url 'search:index' %}" {% if url_name == "search:index" %}aria-current="page"{% endif %}>
+          {% include "components/icons.html" with name="search" %} Qidiruv</a>
+        <a href="{% url 'documents:index' %}" {% if url_name == "documents:index" %}aria-current="page"{% endif %}>
+          {% include "components/icons.html" with name="files" %} Hujjatlar</a>
+        {% endwith %}
+        <button class="icon-btn" type="button" data-theme-toggle title="Yorug'/qorong'i rejim" aria-label="Rejimni almashtirish">
+          {% include "components/icons.html" with name="theme" %}
+        </button>
+      </nav>
+    </div>
   </header>
 
-  <main>{% block content %}{% endblock %}</main>
+  <main class="container">{% block content %}{% endblock %}</main>
 
-  <div id="toasts" aria-live="polite"></div>
+  <footer class="footer container">
+    O'zbek tilidagi PDF hujjatlar bo'yicha semantik qidiruv · UTE-1 + BM25 + bge-reranker · hammasi lokal
+  </footer>
+
+  {% include "components/toasts.html" %}
 </body>
 </html>
