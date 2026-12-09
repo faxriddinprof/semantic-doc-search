@@ -5,6 +5,6 @@ engine  — SearchEngine: retrieve() -> rerank -> top-k
 """
 
 from engine.search.corpus import Corpus
-from engine.search.engine import Retrieval, SearchConfig, SearchEngine
+from engine.search.engine import PreparedQuery, Retrieval, SearchConfig, SearchEngine
 
-__all__ = ["Corpus", "Retrieval", "SearchConfig", "SearchEngine"]
+__all__ = ["Corpus", "PreparedQuery", "Retrieval", "SearchConfig", "SearchEngine"]

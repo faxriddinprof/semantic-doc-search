@@ -1,21 +1,20 @@
-"""Modellarni Docker build paytida obrazga yuklash (Django'siz — faqat engine).
+"""Modellarni Docker build paytida obrazga yuklash.
 
-Alohida skript: Docker qatlami faqat src/engine'ga bog'liq bo'ladi, ilova kodi
-o'zgarganda ~4.5 GB modellar qayta yuklanmaydi. Model nomlari settings'dagi
-standart qiymatlar bilan bir xil (EMBEDDING_MODEL / RERANKER_MODEL env).
+Faqat sentence-transformers'ga bog'liq (ilova kodiga emas): Docker qatlami shu
+fayl o'zgarmaguncha keshdan olinadi, kod o'zgarganda ~4.5 GB qayta yuklanmaydi.
+Yuklash usuli engine'dagi bilan bir xil (cache_folder=MODELS_DIR).
 """
 
 import os
 
-from engine.ranking import CrossEncoderReranker
-from engine.retrieval import SentenceTransformerEmbedder
+from sentence_transformers import CrossEncoder, SentenceTransformer
 
-cache_dir = os.environ["MODELS_DIR"]
-embedder = SentenceTransformerEmbedder(
-    os.environ.get("EMBEDDING_MODEL", "Metric-AI/UTE-1"), device="cpu", cache_dir=cache_dir
+cache = os.environ["MODELS_DIR"]
+embedder = SentenceTransformer(
+    os.environ.get("EMBEDDING_MODEL", "Metric-AI/UTE-1"), device="cpu", cache_folder=cache
 )
-print("embedding:", embedder.model_name, embedder.dimension)
-reranker = CrossEncoderReranker(
-    os.environ.get("RERANKER_MODEL", "BAAI/bge-reranker-v2-m3"), device="cpu", cache_dir=cache_dir
+print("embedding:", embedder.get_sentence_embedding_dimension())
+reranker = CrossEncoder(
+    os.environ.get("RERANKER_MODEL", "BAAI/bge-reranker-v2-m3"), device="cpu", cache_folder=cache
 )
-print("reranker:", reranker.model_name, reranker.score("salom", ["salom dunyo"]))
+print("reranker:", reranker.predict([("salom", "salom dunyo")]))

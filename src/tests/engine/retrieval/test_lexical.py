@@ -33,3 +33,33 @@ def test_bm25_rare_terms_weigh_more():
     index = LexicalIndex(["haqi umumiy", "haqi umumiy", "haqi amortizatsiya"])
     scores = index.scores("haqi amortizatsiya")
     assert scores[2] > scores[0] == pytest.approx(scores[1])
+
+
+def test_bm25_scores_with_external_stats_match_lexical_index():
+    """PostgreSQL yo'li (tashqi statistika) xotiradagi indeks bilan bir xil ball berishi kerak."""
+    from collections import Counter
+
+    import numpy as np
+
+    from engine.retrieval import LexicalIndex, bm25_scores, tokenize
+
+    docs = [
+        "ish haqi vaqtbay shaklda hisoblanadi",
+        "amortizatsiya to'g'ri chiziqli usulda hisoblanadi",
+        "ish haqi ishbay shaklda bajarilgan ish hajmiga qarab",
+        "kassa operatsiyalari hisobi",
+    ]
+    query = "ish haqi qanday hisoblanadi"
+    tokens = [tokenize(d) for d in docs]
+    df = Counter(t for doc in tokens for t in set(doc))
+
+    expected = LexicalIndex(docs).scores(query)
+    subset = [0, 2]  # faqat mos kelgan parchalar ballanadi, statistika esa butun korpusdan
+    actual = bm25_scores(
+        set(tokenize(query)),
+        [tokens[i] for i in subset],
+        doc_freq=dict(df),
+        n_docs=len(docs),
+        avg_len=sum(map(len, tokens)) / len(docs),
+    )
+    np.testing.assert_allclose(actual, expected[subset], rtol=1e-6)

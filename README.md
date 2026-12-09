@@ -6,6 +6,7 @@ bilan ko'rsatiladi.
 
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![Django](https://img.shields.io/badge/Django-6.0-092E20?logo=django&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17%20%2B%20pgvector-4169E1?logo=postgresql&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-CPU-EE4C2C?logo=pytorch&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 
@@ -37,7 +38,7 @@ Faqat **Docker** kerak. Python, kutubxonalar va baza qo'lda o'rnatilmaydi.
 | Bosqich | Vaqt |
 |---|---|
 | `git clone` (sinov PDF'lari bilan ~10 MB) | < 1 daqiqa |
-| Tizim paketlari (Tesseract) va Python kutubxonalari | ~2–3 daqiqa |
+| Tizim paketlari (Tesseract), Python kutubxonalari, PostgreSQL obrazi | ~2–3 daqiqa |
 | Modellarni yuklab olish (~4.5 GB) | ~6–7 daqiqa (internet tezligiga bog'liq) |
 | Docker obrazini yig'ish | ~3 daqiqa |
 | Konteynerlar ishga tushishi, modellar xotiraga yuklanishi | ~30 soniya |
@@ -58,19 +59,22 @@ docker compose down -v             # to'xtatish va barcha ma'lumotlarni o'chiris
 | | |
 |---|---|
 | Internet | faqat build paytida kerak; modellar obrazga yuklanadi |
-| Jarayonlar | `web` (gunicorn) + `worker` (fonda indekslash); ma'lumotlar `app-data` volume'ida |
+| Jarayonlar | `db` (PostgreSQL + pgvector), `web` (gunicorn), `worker` (fonda indekslash) |
 | Xotira | ~5 GB RAM. Kam resursli server uchun: `RERANKER_ENABLED=0` (−2.5 GB, sifat pasayadi) |
 | Sinov fayllari | [`docs/samples/`](docs/samples/): 4 ta haqiqiy o'zbekcha PDF |
 
 <details>
-<summary>Docker'siz ishga tushirish (dasturchilar uchun)</summary>
+<summary>Lokal ishlab chiqish (dasturchilar uchun)</summary>
+
+Kerak: [uv](https://docs.astral.sh/uv/) va Docker (faqat PostgreSQL uchun; u `127.0.0.1:5433` da ochiladi).
 
 ```bash
-make install migrate    # uv sync + migratsiyalar
+make install migrate    # uv sync + PostgreSQL konteyneri + migratsiyalar
 make worker             # 1-terminal: fonda indekslash
 make run                # 2-terminal: http://127.0.0.1:8000
-make test               # 136 test, og'ir modellarsiz, < 1 s
-make eval               # sifatni haqiqiy modellar bilan o'lchash
+make test               # 137 test, og'ir modellarsiz, ~2 s
+make eval               # modellarni xotiradagi korpusda solishtirish
+make eval-db            # ilovaning o'zini (PostgreSQL yo'li) o'lchash
 make stats              # statistik tahlil (ishonch oraliqlari)
 ```
 </details>
@@ -83,10 +87,10 @@ Ikki bosqichli gibrid qidiruv: arzon retriever'lar nomzodlarni topadi, cross-enc
 ma'no bo'yicha qayta baholaydi.
 
 ```
-Indekslash:  PDF ─► matn (PyMuPDF │ OCR) ─► normalizatsiya ─► parchalash ─► embedding ─► SQLite
+Indekslash:  PDF ─► matn (PyMuPDF │ OCR) ─► normalizatsiya ─► parchalash ─► embedding ─► PostgreSQL
 
-Qidiruv:     so'rov ─► normalizatsiya ─┬─► dense  (UTE-1, kosinus)  top-50 ─┐
-                                       └─► leksik (BM25)             top-50 ─┴─► RRF ─► top-10
+Qidiruv:     so'rov ─► normalizatsiya ─┬─► dense  (pgvector HNSW, kosinus)  top-50 ─┐
+                                       └─► leksik (BM25, GIN indeks)         top-50 ─┴─► RRF ─► top-10
                                                                                           │
                                        natija: top-10, foiz bo'yicha  ◄── cross-encoder reranker
 ```
@@ -100,15 +104,20 @@ Qidiruv:     so'rov ─► normalizatsiya ─┬─► dense  (UTE-1, kosinus)  
 - **Gibrid nomzodlar.** Dense ma'noni topadi, BM25 aniq atama, raqam va ismlarni kafolatlaydi.
   Gibrid usul hujjatda yo'q mavzu so'rovlarida soxta ishonchni 37% dan 12% ga tushirdi.
 - **Parcha sahifa ichida (~150 so'z)**, shuning uchun har natija aniq sahifaga bog'lanadi.
-- **Alohida vektor DB yo'q.** 6-7 PDF ≈ bir necha ming vektor: xotiradagi numpy matritsada
-  to'liq hisoblash ~1 ms. pgvector/Qdrant bu hajmda faqat murakkablik qo'shadi.
+- **Vektorlar va matn bitta bazada: PostgreSQL + pgvector.** Alohida vektor DB (Qdrant va h.k.)
+  sinxronlash muammosini qo'shardi; bu yerda hujjat, parcha va vektor bitta tranzaksiyada yoziladi.
+  Dense qidiruv HNSW indeks bilan; bizning korpusda u aniq qidiruv bilan 50/50 bir xil natija berdi.
+- **BM25 PostgreSQL ichida, lekin `ts_rank` emas.** `ts_rank`'da IDF yo'q va u sifatni tushirdi
+  (MRR 0.845 → 0.803). GIN indeks mos parchalarni topadi, N/df/o'rtacha uzunlik SQL'da
+  hisoblanadi, ball BM25 formulasi bilan, natija esa xotiradagi BM25 bilan aynan bir xil.
 - **Modellar o'lchov asosida tanlangan**, taxmin bilan emas ([Baholash](#baholash)).
 
 ### Texnologiyalar
 
 | Texnologiya | Turi | Maqsadi |
 |---|---|---|
-| **Django 6** + SQLite (WAL) | framework, DB | veb-ilova, hujjatlar, parchalar va vektorlar (BLOB) |
+| **Django 6** | framework | veb-ilova, ORM, migratsiyalar |
+| **PostgreSQL 17** + **pgvector** | DB, kengaytma | hujjatlar, parchalar, `vector(1024)` ustuni; HNSW (dense) va GIN (leksik) indekslar |
 | **Django Tasks** + `django-tasks-db` | fon vazifalari | indekslash navbati DB'da; Redis/Celery shart emas |
 | **PyMuPDF** | kutubxona | PDF'dan sahifama-sahifa matn ajratish |
 | **Tesseract OCR** (uzb, uzb_cyrl) | dastur | skaner qilingan, matn qatlami yo'q sahifalar |
@@ -134,12 +143,13 @@ src/
 ├── apps/                   Django qatlami (services = yozish, selectors = o'qish)
 │   ├── core/               ML modellar registri (jarayonda bitta nusxa)
 │   ├── documents/          yuklash, fon indekslash, o'chirish
-│   └── search/             xotiradagi indeks, qidiruv servisi
+│   └── search/             qidiruv servisi: pgvector + BM25 nomzodlari, engine'ga uzatish
 ├── config/                 sozlamalar (12-factor, env orqali)
 ├── evaluation/             so'rovlar to'plami, baholash, statistik tahlil
-└── tests/                  136 test; struktura src/ ni takrorlaydi
+└── tests/                  137 test (PostgreSQL'da); struktura src/ ni takrorlaydi
 templates/ · static/        UI (o'zbek tilida, yorug'/qorong'i rejim)
 docker/ · Dockerfile        obraz, entrypoint, gunicorn
+compose.dev.yml             lokal ishlab chiqishda bazani mashinaga ochish
 docs/                       baholash hisobotlari, sinov PDF'lari, skrinshotlar
 ```
 
@@ -243,21 +253,19 @@ Hit@1 uchun aniq McNemar testi):
 
 **Cheklov.** n = 22 ta so'rov kichik namuna: oraliqlar keng, ±0.05 dan kichik farqlarni ajratib
 bo'lmaydi. So'rovlar muallif tomonidan tuzilgan (annotatsiya bir kishilik).
-Qayta ishlab chiqarish: `make eval`, so'ng `make stats`.
+**Production yo'li alohida tekshirilgan.** Yuqoridagi raqamlar modellarni xotiradagi korpusda
+solishtirish natijasi. Ilovaning o'zi (PostgreSQL: pgvector HNSW + SQL statistikali BM25) shu
+22 so'rovda alohida o'lchandi va har bir so'rov bo'yicha **aynan bir xil o'rinlar** berdi
+(MRR 0.845, Hit@10 1.00). HNSW top-50 nomzodlari aniq qidiruv bilan 50/50 mos keldi.
+
+Qayta ishlab chiqarish: `make eval`, `make eval-db`, `make stats`.
 Batafsil: [docs/evaluation/](docs/evaluation/README.md).
 
 ---
 
 ## Cheklovlar va yaxshilash
 
-| Qachon yomon ishlaydi | Sababi | Yaxshilash yo'li |
-|---|---|---|
-| CPU'da sekin: qidiruv 6–9 s (Docker, CPU), GPU bilan ~0.8 s; 83 sahifa indekslash ~4.5 daqiqa | cross-encoder har nomzodni to'liq o'qiydi | GPU; ONNX/OpenVINO; avval tezkor gibrid natija (~50 ms), keyin reranker natijasi |
-| Reranker ba'zan noto'g'ri parchaga 85–100% beradi (22 so'rovdan 6 tasida to'g'ri javob 2–4-o'rinda) | model o'zbek tiliga moslab o'qitilmagan | o'zbekcha (so'rov, parcha) juftliklarida fine-tune |
-| Sifatsiz skaner | OCR so'zlarni buzadi, jadvallar matnga aylanadi | yuqori DPI, zamonaviy OCR (Surya, PaddleOCR), jadvallarni strukturali ajratish |
-| Javob ikki sahifaga bo'lingan | parchalar sahifa ichida | sahifalararo «ko'prik» parchalar |
-| Raqamli savollar («2019-yilda qancha?») | embedding raqamlarni yomon farqlaydi | raqamlar uchun BM25 og'irligini oshirish |
-| Minglab hujjat | xotiradagi matritsa va SQLite yetmaydi | PostgreSQL + pgvector (HNSW), bir nechta worker |
+Tizim qachon yomon ishlashi va uni yaxshilash yo'llari: [docs/limitations.md](docs/limitations.md).
 
 ---
 

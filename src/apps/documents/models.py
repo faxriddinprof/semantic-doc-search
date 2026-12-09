@@ -1,4 +1,8 @@
+from django.conf import settings
+from django.contrib.postgres.indexes import GinIndex
+from django.contrib.postgres.search import SearchVector, SearchVectorField
 from django.db import models
+from pgvector.django import HnswIndex, VectorField
 
 
 class Document(models.Model):
@@ -48,7 +52,18 @@ class Chunk(models.Model):
     chunk_index = models.PositiveIntegerField()
     text = models.TextField(help_text="Foydalanuvchiga ko'rsatiladigan asl matn")
     text_norm = models.TextField(help_text="Qidiruv uchun normalizatsiya qilingan matn")
-    embedding = models.BinaryField(help_text="float32 vektor (numpy.tobytes)")
+    lexical_text = models.TextField(
+        help_text="Leksik qidiruv tokenlari: normallangan, stop-so'zlarsiz, 5 harfli prefikslar"
+    )
+    lexical_length = models.PositiveIntegerField(
+        default=0, help_text="Tokenlar soni — BM25 uzunlik normallashi uchun"
+    )
+    search_vector = models.GeneratedField(
+        expression=SearchVector("lexical_text", config="simple"),
+        output_field=SearchVectorField(),
+        db_persist=True,
+    )
+    embedding = VectorField(dimensions=settings.SEARCH_ENGINE["EMBEDDING_DIM"])
 
     class Meta:
         ordering = ["document_id", "page_number", "chunk_index"]
@@ -56,6 +71,17 @@ class Chunk(models.Model):
             models.UniqueConstraint(
                 fields=["document", "page_number", "chunk_index"], name="uniq_chunk_position"
             )
+        ]
+        indexes = [
+            # Kosinus masofa bo'yicha taxminiy eng yaqin qo'shnilar (ANN)
+            HnswIndex(
+                name="chunk_embedding_hnsw",
+                fields=["embedding"],
+                m=16,
+                ef_construction=64,
+                opclasses=["vector_cosine_ops"],
+            ),
+            GinIndex(name="chunk_search_vector_gin", fields=["search_vector"]),
         ]
 
     def __str__(self) -> str:

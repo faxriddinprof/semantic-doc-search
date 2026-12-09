@@ -16,7 +16,7 @@ from engine.ranking.reranker import Reranker
 from engine.ranking.scoring import cosine_percent, rerank_percent
 from engine.retrieval.dense import Embedder
 from engine.retrieval.fusion import reciprocal_rank_fusion
-from engine.schemas import ScoredCandidate
+from engine.schemas import Candidate, ScoredCandidate
 from engine.search.corpus import Corpus
 from engine.text import normalize_text
 
@@ -61,13 +61,11 @@ class SearchEngine:
         `allowed` — bool niqob (masalan, faqat tanlangan hujjatlar parchalari).
         """
         cfg = config or self.config
-        query_norm = normalize_text(query)
-        query_model = query_norm if corpus.model_text_normalized else query.strip()
+        prepared = self.prepare_query(query, model_text_normalized=corpus.model_text_normalized)
 
         # Dense: kosinus = skalyar ko'paytma (vektorlar normallangan)
-        query_vec = self.embedder.embed_queries([query_model])[0]
-        dense = corpus.embeddings @ query_vec
-        lexical = corpus.lexical.scores(query_norm) if cfg.use_lexical else None
+        dense = corpus.embeddings @ prepared.vector
+        lexical = corpus.lexical.scores(prepared.text_norm) if cfg.use_lexical else None
         if allowed is not None:
             dense = np.where(allowed, dense, -np.inf)
             if lexical is not None:
@@ -79,12 +77,55 @@ class SearchEngine:
             rankings.append(_top_indices(lexical, cfg.candidates_k, positive_only=True))
         fused = reciprocal_rank_fusion(rankings)[: cfg.rerank_k]
         return Retrieval(
-            query_model=query_model,
+            query_model=prepared.text_model,
             dense=dense,
             lexical=lexical,
             dense_top=dense_top,
             candidates=[idx for idx, _ in fused],
         )
+
+    def prepare_query(self, query: str, *, model_text_normalized: bool = True) -> "PreparedQuery":
+        """So'rovni bir marta normallab, vektorlaydi — barcha retriever'lar shundan foydalanadi."""
+        query_norm = normalize_text(query)
+        query_model = query_norm if model_text_normalized else query.strip()
+        vector = self.embedder.embed_queries([query_model])[0]
+        return PreparedQuery(text_norm=query_norm, text_model=query_model, vector=vector)
+
+    def rank(
+        self,
+        query_model: str,
+        candidates: Sequence[Candidate],
+        *,
+        config: SearchConfig | None = None,
+    ) -> list[ScoredCandidate]:
+        """2-bosqich — yakuniy ball: reranker (bo'lsa) yoki kosinus. Tartib VA foiz shundan.
+
+        Nomzodlar manbasidan mustaqil: xotiradagi korpus ham, pgvector ham shu metodni chaqiradi.
+        """
+        cfg = config or self.config
+        candidates = list(candidates)[: cfg.rerank_k]
+        if not candidates:
+            return []
+        rerank_scores: list[float | None] = [None] * len(candidates)
+        if cfg.use_reranker and self.reranker is not None:
+            rerank_scores = list(self.reranker.score(query_model, [c.text for c in candidates]))
+            finals = [rerank_percent(s) for s in rerank_scores]
+        else:
+            finals = [cosine_percent(c.dense_score, floor=cfg.cosine_floor) for c in candidates]
+
+        results = [
+            ScoredCandidate(
+                chunk_id=c.chunk_id,
+                dense_score=c.dense_score,
+                lexical_score=c.lexical_score,
+                rerank_score=rerank_scores[pos],
+                final_score=finals[pos],
+            )
+            for pos, c in enumerate(candidates)
+        ]
+        # Teng foizda (yaxlitlash) — kosinus bo'yicha, tartib barqaror bo'lishi uchun
+        results.sort(key=lambda c: (c.final_score, c.dense_score), reverse=True)
+        return results[: cfg.top_k]
 
     def search(
         self,
@@ -94,35 +135,28 @@ class SearchEngine:
         allowed: np.ndarray | None = None,
         config: SearchConfig | None = None,
     ) -> list[ScoredCandidate]:
+        """Xotiradagi korpus bo'yicha to'liq qidiruv (baholash va testlar uchun)."""
         cfg = config or self.config
         if not query.strip() or not len(corpus):
             return []
         r = self.retrieve(corpus, query, allowed=allowed, config=cfg)
-
-        # 2-bosqich — yakuniy ball: reranker (bo'lsa) yoki kosinus. Tartib VA foiz shundan.
-        rerank_scores: list[float | None] = [None] * len(r.candidates)
-        if cfg.use_reranker and self.reranker is not None:
-            passages = [corpus.texts[i] for i in r.candidates]
-            rerank_scores = list(self.reranker.score(r.query_model, passages))
-            finals = [rerank_percent(s) for s in rerank_scores]
-        else:
-            finals = [
-                cosine_percent(float(r.dense[i]), floor=cfg.cosine_floor) for i in r.candidates
-            ]
-
-        results = [
-            ScoredCandidate(
+        candidates = [
+            Candidate(
                 chunk_id=corpus.ids[idx],
+                text=corpus.texts[idx],
                 dense_score=float(r.dense[idx]),
                 lexical_score=float(r.lexical[idx]) if r.lexical is not None else None,
-                rerank_score=rerank_scores[pos],
-                final_score=finals[pos],
             )
-            for pos, idx in enumerate(r.candidates)
+            for idx in r.candidates
         ]
-        # Teng foizda (yaxlitlash) — kosinus bo'yicha, tartib barqaror bo'lishi uchun
-        results.sort(key=lambda c: (c.final_score, c.dense_score), reverse=True)
-        return results[: cfg.top_k]
+        return self.rank(r.query_model, candidates, config=cfg)
+
+
+@dataclass(frozen=True)
+class PreparedQuery:
+    text_norm: str  # BM25 / FTS uchun
+    text_model: str  # modelga beriladigan ko'rinish
+    vector: np.ndarray  # L2-normallangan so'rov vektori
 
 
 @dataclass

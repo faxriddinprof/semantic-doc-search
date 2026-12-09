@@ -8,7 +8,7 @@
 ├──────────────────────────────────────────────────────────────┤
 │  src/apps/                   Django qatlami                   │
 │    documents/  yuklash, indekslash, o'chirish, status          │
-│    search/     qidiruv servisi, xotiradagi indeks              │
+│    search/     qidiruv servisi (pgvector + BM25)               │
 │    core/       ML modellar registri (yagona ko'prik)           │
 ├──────────────────────────────────────────────────────────────┤
 │  src/engine/                 ML yadrosi — Django'siz           │
@@ -40,7 +40,6 @@ src/
 │   │   └── views.py · forms.py · urls.py · admin.py
 │   └── search/
 │       ├── services.py         so'rov -> natijalar (fayl, sahifa, parcha, foiz)
-│       ├── index.py            xotiradagi vektor indeks, hujjat o'zgarsa yangilanadi
 │       └── views.py · urls.py
 │
 ├── engine/                     ML yadrosi (pipeline tartibida)
@@ -61,7 +60,7 @@ src/
 │   │   ├── reranker.py         cross-encoder, Reranker protokoli
 │   │   └── scoring.py          ball → foiz
 │   └── search/                 orkestrator
-│       ├── corpus.py           xotiradagi indeks (matn, vektorlar, BM25)
+│       ├── corpus.py           xotiradagi korpus (baholash va testlar uchun)
 │       └── engine.py           SearchEngine: retrieve → rerank → top-k
 │
 ├── evaluation/                 sifatni o'lchash
