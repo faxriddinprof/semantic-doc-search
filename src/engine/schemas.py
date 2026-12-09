@@ -23,6 +23,20 @@ class ChunkData:
 
 
 @dataclass(frozen=True, slots=True)
+class Candidate:
+    """Retriever topgan, hali yakuniy baholanmagan nomzod.
+
+    Nomzod qayerdan kelgani (xotiradagi matritsa yoki pgvector) engine uchun ahamiyatsiz:
+    yakuniy bosqich faqat matn va dense ballni ko'radi.
+    """
+
+    chunk_id: int
+    text: str  # modelga (reranker'ga) beriladigan matn
+    dense_score: float  # kosinus o'xshashlik
+    lexical_score: float | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class ScoredCandidate:
     """Qidiruvdagi nomzod parcha va uning ballari."""
 

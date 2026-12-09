@@ -5,7 +5,6 @@ import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 
 from apps.core import ml
-from apps.search.index import clear_search_index
 from engine.search import SearchConfig, SearchEngine
 from tests.fakes import FakeEmbedder
 
@@ -30,9 +29,6 @@ def fake_ml(monkeypatch, settings, tmp_path):
     settings.TASKS = {"default": {"BACKEND": "django.tasks.backends.immediate.ImmediateBackend"}}
     settings.MEDIA_ROOT = tmp_path / "media"
     settings.OCR_ENABLED = False
-    clear_search_index()
-    yield
-    clear_search_index()
 
 
 @pytest.fixture

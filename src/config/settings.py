@@ -26,6 +26,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django.contrib.postgres",
     # third-party
     "django_tasks_db",
     # local apps
@@ -68,16 +69,18 @@ TEMPLATES = [
 DATA_DIR = Path(os.environ.get("DATA_DIR", BASE_DIR / "data")).resolve()
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 
+# PostgreSQL + pgvector: vektorlar `vector(n)` ustunida, HNSW indeks bilan qidiriladi.
 DATABASES = {
     "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": DATA_DIR / "db.sqlite3",
-        "OPTIONS": {
-            # WAL: web va worker bir vaqtda o'qib-yozishi uchun
-            "init_command": "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;",
-            "transaction_mode": "IMMEDIATE",
-            "timeout": 20,
-        },
+        "ENGINE": "django.db.backends.postgresql",
+        "HOST": os.environ.get("POSTGRES_HOST", "localhost"),
+        # 5433 — lokal ishlab chiqishda compose'dagi `db` (konteynerlar ichida 5432 beriladi)
+        "PORT": os.environ.get("POSTGRES_PORT", "5433"),
+        "NAME": os.environ.get("POSTGRES_DB", "docsearch"),
+        "USER": os.environ.get("POSTGRES_USER", "docsearch"),
+        "PASSWORD": os.environ.get("POSTGRES_PASSWORD", "docsearch"),
+        "CONN_MAX_AGE": 60,
+        "CONN_HEALTH_CHECKS": True,
     }
 }
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
@@ -122,6 +125,9 @@ USE_TZ = True
 # --- Qidiruv dvigateli ----------------------------------------------------
 SEARCH_ENGINE = {
     "EMBEDDING_MODEL": os.environ.get("EMBEDDING_MODEL", "Metric-AI/UTE-1"),
+    # Chunk.embedding ustuni o'lchami (migratsiyada qotiriladi); model o'lchami bilan mos
+    # kelishi indekslashda tekshiriladi (aks holda tushunarli xato beriladi)
+    "EMBEDDING_DIM": 1024,
     "RERANKER_MODEL": os.environ.get("RERANKER_MODEL", "BAAI/bge-reranker-v2-m3"),
     "RERANKER_ENABLED": env_bool("RERANKER_ENABLED", default=True),
     "TOP_K": int(os.environ.get("SEARCH_TOP_K", "10")),

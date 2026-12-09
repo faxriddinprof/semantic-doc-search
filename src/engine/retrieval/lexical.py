@@ -39,6 +39,38 @@ def tokenize(text: str, prefix_len: int = 5) -> list[str]:
     return tokens
 
 
+def bm25_idf(n_docs: int, doc_freq: int) -> float:
+    """BM25 IDF (Lucene varianti, doim musbat)."""
+    return math.log(1 + (n_docs - doc_freq + 0.5) / (doc_freq + 0.5))
+
+
+def bm25_scores(
+    query_terms: set[str],
+    documents: list[list[str]],
+    *,
+    doc_freq: dict[str, int],
+    n_docs: int,
+    avg_len: float,
+    k1: float = 1.2,
+    b: float = 0.75,
+) -> np.ndarray:
+    """Tashqi manbadan olingan statistika bilan BM25 (masalan, PostgreSQL'dan).
+
+    `documents` — faqat ballanadigan parchalar tokenlari; N, df va o'rtacha uzunlik esa
+    BUTUN korpus bo'yicha beriladi. Formula LexicalIndex bilan aynan bir xil.
+    """
+    idf = {t: bm25_idf(n_docs, doc_freq[t]) for t in query_terms if doc_freq.get(t)}
+    scores = np.zeros(len(documents), dtype=np.float32)
+    for row, tokens in enumerate(documents):
+        counts = Counter(tokens)
+        norm = k1 * (1 - b + b * len(tokens) / avg_len) if avg_len else len(tokens)
+        for term, weight in idf.items():
+            tf = counts.get(term, 0)
+            if tf:
+                scores[row] += weight * tf * (k1 + 1) / (tf + norm)
+    return scores
+
+
 class LexicalIndex:
     """Xotiradagi BM25 indeks. ~1000-5000 parcha uchun qurish millisekundlar oladi."""
 
@@ -72,10 +104,7 @@ class LexicalIndex:
             )
             for term, plist in postings.items()
         }
-        self._idf = {
-            term: math.log(1 + (self.size - len(plist) + 0.5) / (len(plist) + 0.5))
-            for term, plist in postings.items()
-        }
+        self._idf = {term: bm25_idf(self.size, len(plist)) for term, plist in postings.items()}
 
     def scores(self, query: str) -> np.ndarray:
         """Barcha parchalar uchun BM25 ball (0 — umuman mos so'z yo'q)."""

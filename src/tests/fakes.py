@@ -7,7 +7,7 @@ import numpy as np
 
 from engine.retrieval import tokenize
 
-DIM = 64
+DIM = 1024  # Chunk.embedding ustuni o'lchami bilan bir xil
 
 
 class FakeEmbedder:

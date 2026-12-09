@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help up down logs install migrate run worker test lint fmt eval stats
+.PHONY: help up down logs db install migrate run worker test lint fmt eval eval-db stats
 
 MANAGE := uv run python src/manage.py
 DEV_ENV := DJANGO_DEBUG=1  # lokal rejim: statik fayllar collectstatic'siz beriladi
@@ -18,10 +18,13 @@ logs:         ## Docker: loglarni kuzatish
 	docker compose logs -f
 
 # --- Lokal ishlab chiqish (uv kerak) ----------------------------------------
+db:           ## PostgreSQL + pgvector (Docker, 127.0.0.1:5433) — lokal ish va testlar uchun
+	docker compose up -d db
+
 install:      ## Python kutubxonalarini o'rnatish
 	uv sync
 
-migrate:      ## Ma'lumotlar bazasi migratsiyalari
+migrate: db   ## Ma'lumotlar bazasi migratsiyalari
 	$(MANAGE) migrate
 
 run: migrate  ## Veb-server -> http://127.0.0.1:8000
@@ -31,7 +34,7 @@ worker:       ## Fon indekslash (alohida terminalda)
 	$(DEV_ENV) $(MANAGE) db_worker
 
 # --- Sifat ------------------------------------------------------------------
-test:         ## Testlar (og'ir modellarsiz, < 1 s)
+test: db      ## Testlar (og'ir modellarsiz; PostgreSQL kerak)
 	uv run pytest
 
 lint:         ## Linter va format tekshiruvi
@@ -44,6 +47,9 @@ fmt:          ## Kodni avtomatik formatlash
 
 eval:         ## Qidiruv sifatini baholash -> docs/evaluation/RESULTS.md
 	cd src && uv run python -m evaluation.run_eval --report ../docs/evaluation/RESULTS.md
+
+eval-db:      ## Ilovaning o'zini (PostgreSQL yo'li) baholash; hujjatlar yuklangan bo'lishi kerak
+	cd src && uv run python -m evaluation.run_eval_db
 
 stats:        ## Baholashning statistik tahlili (ishonch oraliqlari, juftlangan testlar)
 	cd src && uv run python -m evaluation.stats

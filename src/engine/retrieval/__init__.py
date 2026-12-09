@@ -7,12 +7,13 @@ fusion   — Reciprocal Rank Fusion: ikkala ro'yxatni birlashtirish
 
 from engine.retrieval.dense import Embedder, SentenceTransformerEmbedder
 from engine.retrieval.fusion import reciprocal_rank_fusion
-from engine.retrieval.lexical import LexicalIndex, tokenize
+from engine.retrieval.lexical import LexicalIndex, bm25_scores, tokenize
 
 __all__ = [
     "Embedder",
     "LexicalIndex",
     "SentenceTransformerEmbedder",
+    "bm25_scores",
     "reciprocal_rank_fusion",
     "tokenize",
 ]

@@ -16,6 +16,7 @@ from django.utils import timezone
 from apps.core import ml
 from apps.documents.models import Chunk, Document
 from engine.ingestion import OcrConfig, chunk_pages, extract_pages
+from engine.retrieval import tokenize
 
 logger = logging.getLogger(__name__)
 
@@ -71,6 +72,7 @@ def _index(document: Document) -> None:
 
     # Modelga normallangan matn beriladi (qidiruvda so'rov ham normallanadi — engine)
     embedder = ml.get_embedder()
+    _check_dimension(embedder.dimension)
     vectors: list[np.ndarray] = []
     for start in range(0, len(chunks), EMBED_BATCH):
         batch = chunks[start : start + EMBED_BATCH]
@@ -91,7 +93,9 @@ def _index(document: Document) -> None:
                     chunk_index=c.chunk_index,
                     text=c.text,
                     text_norm=c.text_norm,
-                    embedding=vec.tobytes(),
+                    lexical_text=" ".join(tokens := tokenize(c.text_norm)),
+                    lexical_length=len(tokens),
+                    embedding=vec,
                 )
                 for c, vec in zip(chunks, embeddings, strict=True)
             ],
@@ -103,6 +107,15 @@ def _index(document: Document) -> None:
             indexed_at=timezone.now(),
         )
     logger.info("Hujjat %s: %d sahifa, %d parcha", document.pk, len(pages), len(chunks))
+
+
+def _check_dimension(model_dim: int) -> None:
+    column_dim = Chunk._meta.get_field("embedding").dimensions
+    if model_dim != column_dim:
+        raise ValueError(
+            f"Embedding modeli {model_dim} o'lchamli vektor beradi, bazadagi ustun esa "
+            f"{column_dim} o'lchamli. SEARCH_ENGINE['EMBEDDING_DIM'] va migratsiyani moslang."
+        )
 
 
 def _user_error(exc: Exception) -> str:
