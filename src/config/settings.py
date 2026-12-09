@@ -1,9 +1,3 @@
-"""Loyiha sozlamalari.
-
-Barcha muhitga bog'liq qiymatlar environment o'zgaruvchilaridan o'qiladi (12-factor),
-shuning uchun bir xil kod lokalda ham, Docker'da ham o'zgarishsiz ishlaydi.
-"""
-
 import os
 from pathlib import Path
 
@@ -32,7 +26,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    # Loyiha ilovalari
+    # local apps
     "apps.documents",
     "apps.search",
 ]
@@ -66,7 +60,7 @@ TEMPLATES = [
     },
 ]
 
-# --- Ma'lumotlar ----------------------------------------------------------
+# --- Informations ----------------------------------------------------------
 DATA_DIR = Path(os.environ.get("DATA_DIR", BASE_DIR / "data")).resolve()
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 
