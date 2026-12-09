@@ -1,29 +1,19 @@
-<div align="center">
+# Ma'noQidiruv
 
-# 🔎 Ma'noQidiruv
-
-**O'zbek tilidagi PDF hujjatlar ichida ma'no bo'yicha qidiruv**
-
-So'rov hujjatdagidan boshqa so'zlar bilan yozilsa ham, ma'nosi yaqin joyni topadi:
-fayl, sahifa, parcha va o'xshashlik foizi bilan.
+O'zbek tilidagi PDF hujjatlar bo'yicha semantik qidiruv. So'rov hujjatdagidan boshqa so'zlar bilan
+yozilgan bo'lsa ham, ma'nosi yaqin joylar topiladi va fayl, sahifa, parcha hamda o'xshashlik foizi
+bilan ko'rsatiladi.
 
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![Django](https://img.shields.io/badge/Django-6.0-092E20?logo=django&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-CPU-EE4C2C?logo=pytorch&logoColor=white)
-![HTMX](https://img.shields.io/badge/HTMX-2-3366CC)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-136%20passed-22c55e)
 
-[Ishga tushirish](#-ishga-tushirish) · [Yondashuv](#-yondashuv) · [Foiz](#-oxshashlik-foizi) ·
-[Natijalar](#-natijalar) · [Baholash](#-baholash) · [Cheklovlar](#-cheklovlar-va-yaxshilash)
-
-<img src="docs/screenshots/02-ish-haqi.png" width="860" alt="Qidiruv natijalari">
-
-</div>
+![Qidiruv natijalari](docs/screenshots/02-ish-haqi.png)
 
 ---
 
-## 🚀 Ishga tushirish
+## Ishga tushirish
 
 Faqat **Docker** kerak. Python, kutubxonalar va baza qo'lda o'rnatilmaydi.
 
@@ -55,7 +45,7 @@ make eval               # sifatni haqiqiy modellar bilan o'lchash
 
 ---
 
-## 🧠 Yondashuv
+## Yondashuv
 
 Ikki bosqichli gibrid qidiruv: arzon retriever'lar nomzodlarni topadi, cross-encoder ularni
 ma'no bo'yicha qayta baholaydi.
@@ -80,7 +70,7 @@ Qidiruv:     so'rov ─► normalizatsiya ─┬─► dense  (UTE-1, kosinus)  
 - **Parcha sahifa ichida (~150 so'z)**, shuning uchun har natija aniq sahifaga bog'lanadi.
 - **Alohida vektor DB yo'q.** 6-7 PDF ≈ bir necha ming vektor: xotiradagi numpy matritsada
   to'liq hisoblash ~1 ms. pgvector/Qdrant bu hajmda faqat murakkablik qo'shadi.
-- **Modellar o'lchov asosida tanlangan**, taxmin bilan emas ([Baholash](#-baholash)).
+- **Modellar o'lchov asosida tanlangan**, taxmin bilan emas ([Baholash](#baholash)).
 
 ### Texnologiyalar
 
@@ -126,7 +116,7 @@ Qatlamlar bir yo'nalishda bog'langan: `apps → engine`, `engine` ichida
 
 ---
 
-## 📐 O'xshashlik foizi
+## O'xshashlik foizi
 
 ```
 foiz = 100 · σ(logit) = 100 / (1 + e^(−logit)),   logit — cross-encoder bahosi (so'rov, parcha)
@@ -141,7 +131,7 @@ foiz = 100 · σ(logit) = 100 / (1 + e^(−logit)),   logit — cross-encoder ba
 
 ---
 
-## 📊 Natijalar
+## Natijalar
 
 Korpus: 4 PDF, 388 sahifa, 1174 parcha. Turli qiyinlikdagi hujjatlar: jadvalli 286 sahifali
 darslik, eski shriftli **kirill** qo'llanma, sifatsiz OCR qilingan hisobot.
@@ -149,12 +139,12 @@ So'rovlar **parafraza**: hujjatdagi atamalar ataylab ishlatilmagan.
 
 | So'rov | Hujjatdagi atama | Top-1 | To'g'ri javob o'rni |
 |---|---|---|---|
-| ish haqi qanday hisoblanadi | mehnatga haq to'lash | 137-bet · **89%** | ✅ 1 |
-| davlat tili to'g'risidagi qonun qachon qabul qilingan | *(kirill hujjat)* | 18-bet · **100%** | ✅ 1 |
-| ўқувчиларнинг ёзма нутқини ўстириш *(kirill so'rov)* | ёзма нутқ | 74-bet · 100% | ✅ 2 (42-bet, 100%) |
-| kasal bo'lib ishga chiqmagan xodimga qancha to'lanadi | vaqtincha mehnatga layoqatsizlik nafaqasi | 141-bet · **53%** | ✅ 1 |
-| xodimlarni maoshiga ko'ra to'rt teng guruhga bo'lish | kvartil (sifatsiz OCR) | 2-bet · **31%** | ✅ 1 |
-| kosmik kemalar qanday uchadi *(hujjatlarda yo'q)* | — | **0%** + ogohlantirish | ✅ soxta ishonch yo'q |
+| ish haqi qanday hisoblanadi | mehnatga haq to'lash | 137-bet · **89%** | 1 |
+| davlat tili to'g'risidagi qonun qachon qabul qilingan | *(kirill hujjat)* | 18-bet · **100%** | 1 |
+| ўқувчиларнинг ёзма нутқини ўстириш *(kirill so'rov)* | ёзма нутқ | 74-bet · 100% | 2 (42-bet, 100%) |
+| kasal bo'lib ishga chiqmagan xodimga qancha to'lanadi | vaqtincha mehnatga layoqatsizlik nafaqasi | 141-bet · **53%** | 1 |
+| xodimlarni maoshiga ko'ra to'rt teng guruhga bo'lish | kvartil (sifatsiz OCR) | 2-bet · **31%** | 1 |
+| kosmik kemalar qanday uchadi *(hujjatlarda yo'q)* | — | **0%** + ogohlantirish | — (kutilganidek past) |
 
 <table>
 <tr>
@@ -180,7 +170,7 @@ So'rovlar **parafraza**: hujjatdagi atamalar ataylab ishlatilmagan.
 
 ---
 
-## 📈 Baholash
+## Baholash
 
 **Dizayn.** 22 ta parafraza so'rov, har biri uchun to'g'ri sahifa(lar) oldindan belgilangan
 ([`queries.yaml`](src/evaluation/queries.yaml)), hamda hujjatlarda yo'q mavzular bo'yicha
@@ -226,7 +216,7 @@ Batafsil: [docs/evaluation/](docs/evaluation/README.md).
 
 ---
 
-## ⚠️ Cheklovlar va yaxshilash
+## Cheklovlar va yaxshilash
 
 | Qachon yomon ishlaydi | Sababi | Yaxshilash yo'li |
 |---|---|---|
@@ -239,7 +229,7 @@ Batafsil: [docs/evaluation/](docs/evaluation/README.md).
 
 ---
 
-## ✨ Qo'shimcha imkoniyatlar
+## Qo'shimcha imkoniyatlar
 
 Drag-and-drop va bir vaqtda bir nechta fayl yuklash · takror fayl (sha256) va soxta PDF'ni rad etish ·
 real vaqtdagi indekslash progressi · natijani bosganda PDF **aynan o'sha sahifada** ochiladi ·
