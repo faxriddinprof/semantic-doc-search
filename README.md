@@ -27,7 +27,7 @@ So'ng brauzerda **http://localhost:8000** ni oching (port: `PORT=8080 docker com
   ishlashi uchun internet kerak emas.
 * Ikkita konteyner ishlaydi: `web` (gunicorn) va `worker` (PDF'larni fonda indekslaydi).
   Ma'lumotlar (`db.sqlite3`, yuklangan PDF'lar) `app-data` volume'ida saqlanadi.
-* Xotira: ~6 GB RAM. Kam xotirali serverda `RERANKER_ENABLED=0 docker compose up -d`
+* Xotira: ~5-6 GB RAM (web ~2.6 GB, worker ~2.5 GB — o'lchangan). Kam xotirali serverda `RERANKER_ENABLED=0 docker compose up -d`
   qo'llang: ~2 GB tejaladi, lekin sifat pasayadi (pastdagi jadvalga qarang).
 * Sinov uchun tayyor o'zbekcha PDF'lar: [`docs/samples/`](docs/samples/). Ularni
   «Hujjatlar» sahifasiga tashlang.
@@ -160,7 +160,7 @@ so'rov bo'yicha jadval va qarorlar: [docs/evaluation/](docs/evaluation/README.md
 
 | Holat | Nima bo'ladi | Yechim |
 |---|---|---|
-| **CPU'da sekinlik** | reranker ~300 ms/parcha: serverda qidiruv ~1-3 s; katta PDF indekslash daqiqalab davom etadi | GPU (`ML_DEVICE=cuda`); ONNX/OpenVINO eksport; avval tezkor gibrid natijani (~50 ms) ko'rsatib, keyin reranker natijasini almashtirish |
+| **CPU'da sekinlik** | o'lchangan (Docker, faqat CPU, MacBook M3 Pro): qidiruv **6-9 s** (asosiy qismi — reranker), 83 sahifali PDF indekslash ~4.5 daqiqa. Apple GPU (MPS) bilan Docker'siz: qidiruv ~0.8 s | GPU (`ML_DEVICE=cuda`); ONNX/OpenVINO eksport; avval tezkor gibrid natijani (~50 ms) ko'rsatib, keyin reranker natijasini almashtirish |
 | **Reranker ba'zan xato natijaga haddan ortiq ishonadi** | 22 so'rovdan 6 tasida to'g'ri javob 2-4 o'rinda, 1-o'rindagi noto'g'ri parcha 85-100% oladi; aksincha, to'g'ri javob ba'zan past foiz oladi | o'zbekcha (so'rov, parcha) juftliklarida reranker'ni fine-tune qilish; foizni «ehtimol» emas, nisbiy ishonch deb talqin qilish |
 | **Sifatsiz skaner / OCR** | so'zlar buziladi (`ч` gohida `v`, gohida `u`), jadvallar matnga aylanib, ma'nosi yo'qoladi | yuqori DPI, Tesseract o'rniga zamonaviy OCR (PaddleOCR, Surya), jadvallarni alohida ajratish |
 | **Javob bir nechta sahifaga bo'lingan** | parchalar sahifa ichida qilingani uchun sahifa chegarasidagi fikr ikkiga bo'linadi | sahifalararo «ko'prik» parchalar; qo'shni parchalarni kontekst sifatida qo'shish |
