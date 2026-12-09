@@ -31,10 +31,9 @@ COPY pyproject.toml uv.lock .python-version ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev --no-install-project
 
-# Modellar (~4.5 GB) ham alohida qatlamda — faqat model nomi o'zgarsa qayta yuklanadi
-COPY src/engine src/engine
+# Modellar (~4.5 GB) alohida qatlamda — ilova kodi o'zgarsa qayta yuklanmaydi
 COPY docker/download_models.py docker/
-RUN PYTHONPATH=src python docker/download_models.py
+RUN python docker/download_models.py
 
 COPY . .
 RUN DJANGO_SECRET_KEY=build python src/manage.py collectstatic --noinput -v0

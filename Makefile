@@ -5,7 +5,7 @@ MANAGE := uv run python src/manage.py
 DEV_ENV := DJANGO_DEBUG=1  # lokal rejim: statik fayllar collectstatic'siz beriladi
 
 help:         ## Buyruqlar ro'yxati
-	@grep -E '^[a-z]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-9s %s\n", $$1, $$2}'
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-9s %s\n", $$1, $$2}'
 
 # --- Docker (asosiy usul) ---------------------------------------------------
 up:           ## Docker: build va ishga tushirish (web + worker) -> http://localhost:8000
