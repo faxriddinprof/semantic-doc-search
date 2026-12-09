@@ -1,191 +1,247 @@
-# Ma'noQidiruv — o'zbekcha PDF'lar ichidan ma'no bo'yicha qidiruv
+<div align="center">
 
-Django ilovasi: PDF'larni yuklaysiz, tizim ularni indekslaydi, so'ng so'z, ibora yoki butun gap
-bo'yicha qidirasiz. So'rov hujjatdagidan **boshqa so'zlar** bilan yozilgan bo'lsa ham ma'nosi
-yaqin joylar topiladi: fayl nomi, sahifa, matn parchasi va o'xshashlik foizi bilan, top-10.
+# 🔎 Ma'noQidiruv
 
-![Qidiruv natijalari](docs/screenshots/02-ish-haqi.png)
+**O'zbek tilidagi PDF hujjatlar ichida ma'no bo'yicha qidiruv**
 
-* Pullik API yo'q: barcha modellar ochiq va lokal ishlaydi (CPU yetarli).
-* Lotin va kirill yozuvi teng ishlaydi: kirillcha so'rov lotin hujjatda topiladi va aksincha.
-* Skaner qilingan PDF'lar uchun OCR (Tesseract: o'zbek lotin va kirill, rus, ingliz).
+So'rov hujjatdagidan boshqa so'zlar bilan yozilsa ham, ma'nosi yaqin joyni topadi:
+fayl, sahifa, parcha va o'xshashlik foizi bilan.
+
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![Django](https://img.shields.io/badge/Django-6.0-092E20?logo=django&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-CPU-EE4C2C?logo=pytorch&logoColor=white)
+![HTMX](https://img.shields.io/badge/HTMX-2-3366CC)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-136%20passed-22c55e)
+
+[Ishga tushirish](#-ishga-tushirish) · [Yondashuv](#-yondashuv) · [Foiz](#-oxshashlik-foizi) ·
+[Natijalar](#-natijalar) · [Baholash](#-baholash) · [Cheklovlar](#-cheklovlar-va-yaxshilash)
+
+<img src="docs/screenshots/02-ish-haqi.png" width="860" alt="Qidiruv natijalari">
+
+</div>
 
 ---
 
-## 1. Ishga tushirish
+## 🚀 Ishga tushirish
 
-Kerak: **Docker** (Compose bilan). Python, kutubxonalar va baza qo'lda o'rnatilmaydi.
+Faqat **Docker** kerak. Python, kutubxonalar va baza qo'lda o'rnatilmaydi.
 
 ```bash
-git clone <repo-url> && cd semantic-doc-search
+git clone https://github.com/faxriddinprof/semantic-doc-search.git && cd semantic-doc-search
 docker compose up --build -d
 ```
 
-So'ng brauzerda **http://localhost:8000** ni oching (port: `PORT=8080 docker compose up -d`).
+Ilova manzili: **http://localhost:8000**. Boshqa portda ishga tushirish: `PORT=8080 docker compose up -d`.
 
-* Birinchi build ~10-15 daqiqa davom etadi: modellar (~4.5 GB) obrazga yuklanadi. Keyin server
-  ishlashi uchun internet kerak emas.
-* Ikkita konteyner ishlaydi: `web` (gunicorn) va `worker` (PDF'larni fonda indekslaydi).
-  Ma'lumotlar (`db.sqlite3`, yuklangan PDF'lar) `app-data` volume'ida saqlanadi.
-* Xotira: ~5-6 GB RAM (web ~2.6 GB, worker ~2.5 GB — o'lchangan). Kam xotirali serverda `RERANKER_ENABLED=0 docker compose up -d`
-  qo'llang: ~2 GB tejaladi, lekin sifat pasayadi (pastdagi jadvalga qarang).
-* Sinov uchun tayyor o'zbekcha PDF'lar: [`docs/samples/`](docs/samples/). Ularni
-  «Hujjatlar» sahifasiga tashlang.
+| | |
+|---|---|
+| Birinchi build | ~10 daqiqa: modellar (~4.5 GB) obrazga yuklanadi, keyin internet kerak emas |
+| Jarayonlar | `web` (gunicorn) + `worker` (fonda indekslash); ma'lumotlar `app-data` volume'ida |
+| Xotira | ~5 GB RAM. Kam resursli server uchun: `RERANKER_ENABLED=0` (−2.5 GB, sifat pasayadi) |
+| Sinov fayllari | [`docs/samples/`](docs/samples/): 4 ta haqiqiy o'zbekcha PDF |
 
 <details>
-<summary>Docker'siz (dasturchi uchun)</summary>
-
-Kerak: [uv](https://docs.astral.sh/uv/). OCR uchun ixtiyoriy: `tesseract-ocr`.
+<summary>Docker'siz ishga tushirish (dasturchilar uchun)</summary>
 
 ```bash
-make install migrate           # uv sync + migrate
-make worker                    # 1-terminal: fon indekslash
-make run                       # 2-terminal: http://127.0.0.1:8000
-make test                      # 136 ta test, modellarsiz (soxta embedder), < 1 s
-make eval                      # sifatni haqiqiy modellar bilan o'lchash
+make install migrate    # uv sync + migratsiyalar
+make worker             # 1-terminal: fonda indekslash
+make run                # 2-terminal: http://127.0.0.1:8000
+make test               # 136 test, og'ir modellarsiz, < 1 s
+make eval               # sifatni haqiqiy modellar bilan o'lchash
 ```
 </details>
 
 ---
 
-## 2. Yondashuv va nega aynan shu
+## 🧠 Yondashuv
+
+Ikki bosqichli gibrid qidiruv: arzon retriever'lar nomzodlarni topadi, cross-encoder ularni
+ma'no bo'yicha qayta baholaydi.
 
 ```
-PDF ─► matn ajratish ─► tozalash/normalizatsiya ─► parchalash ─► vektorlash ─► SQLite
-       (PyMuPDF; matn       (kirill→lotin, apostrof,  (sahifa ichida,   (UTE-1)
-        yo'q bo'lsa OCR)     gomoglif, kolontitul)     ~150 so'z)
+Indekslash:  PDF ─► matn (PyMuPDF │ OCR) ─► normalizatsiya ─► parchalash ─► embedding ─► SQLite
 
-So'rov ─► normalizatsiya ─► ┌ dense: UTE-1 kosinus (top-50) ┐
-                            └ leksik: BM25 (top-50)         ┘─► RRF ─► top-10 nomzod
-                                                                         │
-                         natija (top-10, foiz bo'yicha) ◄── cross-encoder reranker
+Qidiruv:     so'rov ─► normalizatsiya ─┬─► dense  (UTE-1, kosinus)  top-50 ─┐
+                                       └─► leksik (BM25)             top-50 ─┴─► RRF ─► top-10
+                                                                                          │
+                                       natija: top-10, foiz bo'yicha  ◄── cross-encoder reranker
 ```
 
-| Bosqich | Tanlov | Nega |
+**Asosiy qarorlar:**
+
+- **O'zbek matni uchun normalizatsiya** — eng katta sifat manbai. PDF'larda bir so'z 5 xil
+  apostrof bilan, kirill yoki lotinda, kirill harflar orasida lotin harflar (gomoglif) bilan uchraydi.
+  Hammasi indekslashda va so'rovda bir xil ko'rinishga keltiriladi, shu sababli kirillcha so'rov
+  lotin hujjatni topadi va aksincha.
+- **Gibrid nomzodlar.** Dense ma'noni topadi, BM25 aniq atama, raqam va ismlarni kafolatlaydi.
+  Gibrid usul hujjatda yo'q mavzu so'rovlarida soxta ishonchni 37% dan 12% ga tushirdi.
+- **Parcha sahifa ichida (~150 so'z)**, shuning uchun har natija aniq sahifaga bog'lanadi.
+- **Alohida vektor DB yo'q.** 6-7 PDF ≈ bir necha ming vektor: xotiradagi numpy matritsada
+  to'liq hisoblash ~1 ms. pgvector/Qdrant bu hajmda faqat murakkablik qo'shadi.
+- **Modellar o'lchov asosida tanlangan**, taxmin bilan emas ([Baholash](#-baholash)).
+
+### Texnologiyalar
+
+| Texnologiya | Turi | Maqsadi |
 |---|---|---|
-| Matn ajratish | **PyMuPDF** + **Tesseract** (faqat matn qatlami yo'q sahifada) | tez, sahifa raqamlari aniq; OCR faqat kerak joyda |
-| Normalizatsiya | o'zimizning qoidalar (`engine/text`) | o'zbek PDF'larida kirill/lotin aralash, 5 xil apostrof (oʻ o' o' o` o´), eski shriftlar (ғ→Қ), kirill harf o'rnida lotin (gomoglif). Normalizatsiyasiz bir so'z 5 xil yozilib, qidiruv sifati keskin tushadi |
-| Parchalash | sahifa ichida, gap chegarasida, ~150 so'z, 1 gap ustma-ust | natija aniq **sahifaga** bog'lanadi; 150 so'z modelning 512 token chegarasiga sig'adi |
-| Embedding | **[Metric-AI/UTE-1](https://huggingface.co/Metric-AI/UTE-1)** (568M, XLM-R asosida, o'zbek tiliga moslab o'qitilgan) | 3 model solishtirildi (jadval pastda): UTE-1 va bge-m3 dense bosqichida teng, reranker bilan UTE-1 biroz yaxshiroq; e5-base ancha past |
-| Leksik qidiruv | **BM25** (5 harfli prefiks = o'zbek qo'shimchalari uchun oddiy stemming) | aniq atama, raqam, ism bo'yicha kafolat; ma'nosiz so'rovlarda soxta "ishonch"ni pasaytiradi |
-| Birlashtirish | **Reciprocal Rank Fusion** (k=60) | ballar shkalasi har xil (kosinus va BM25), RRF faqat o'rinlarni qo'shadi: sozlash talab qilmaydi |
-| Qayta tartiblash | **[BAAI/bge-reranker-v2-m3](https://huggingface.co/BAAI/bge-reranker-v2-m3)** cross-encoder, top-10 | so'rov va parchani **birga** o'qiydi: MRR 0.72 → 0.85 |
-| Vektor saqlash | SQLite (BLOB) + xotiradagi numpy matritsa | 6-7 PDF ≈ bir necha ming parcha: to'liq kosinus hisoblash ~1 ms. Alohida vektor DB (pgvector, Qdrant) bu hajmda faqat murakkablik qo'shadi |
-| Fon vazifalari | Django 6 **Tasks** + `django-tasks-db` (navbat DB'da) | Redis/Celery shart emas; server qayta ishga tushsa vazifa yo'qolmaydi |
-| Frontend | Django templates + **HTMX** (build bosqichisiz) | alohida frontend server yo'q; drag-and-drop, status polling, sahifani qayta yuklamasdan qidiruv |
+| **Django 6** + SQLite (WAL) | framework, DB | veb-ilova, hujjatlar, parchalar va vektorlar (BLOB) |
+| **Django Tasks** + `django-tasks-db` | fon vazifalari | indekslash navbati DB'da; Redis/Celery shart emas |
+| **PyMuPDF** | kutubxona | PDF'dan sahifama-sahifa matn ajratish |
+| **Tesseract OCR** (uzb, uzb_cyrl) | dastur | skaner qilingan, matn qatlami yo'q sahifalar |
+| **[Metric-AI/UTE-1](https://huggingface.co/Metric-AI/UTE-1)** | embedding modeli (568M) | matnni 1024 o'lchamli vektorga aylantirish; o'zbek tiliga moslab o'qitilgan |
+| **[BAAI/bge-reranker-v2-m3](https://huggingface.co/BAAI/bge-reranker-v2-m3)** | cross-encoder modeli | top-10 nomzodni so'rov bilan birga o'qib, aniq baholash va foiz berish |
+| **BM25** | algoritm (o'zimizda yozilgan) | kalit so'z bo'yicha qidiruv; 5 harfli prefiks o'zbek qo'shimchalari uchun stemming vazifasini bajaradi |
+| **Reciprocal Rank Fusion** | algoritm | dense va BM25 ro'yxatlarini shkalasiz birlashtirish |
+| **sentence-transformers**, **PyTorch** | kutubxona | modellarni ishga tushirish (CPU/GPU) |
+| **HTMX** | JS kutubxona (~14 KB gzip) | sahifani yangilamasdan yuklash, status kuzatish, qidiruv |
+| **gunicorn**, **whitenoise**, **Docker Compose** | infratuzilma | production server, statik fayllar, bitta buyruq bilan ishga tushirish |
+| **uv**, **ruff**, **pytest** | dasturlash vositalari | qulflangan bog'liqliklar, linter, testlar |
 
-Kod tuzilishi (batafsil: [docs/architecture.md](docs/architecture.md)):
+### Kod tuzilishi
 
 ```
 src/
-  engine/       ML yadrosi, Django'siz: text → ingestion → retrieval → ranking → search
-                (qatlamlar chegarasi AST asosidagi test bilan majburlanadi)
-  apps/         Django: core (model registri), documents (yuklash/indekslash), search
-                services = yozish, selectors = o'qish (HackSoft styleguide)
-  evaluation/   sifatni o'lchash: queries.yaml, run_eval.py, calibrate.py
-  tests/        136 test; engine testlari haqiqiy PDF yaratib tekshiradi
-templates/ static/   UI (o'zbek tilida, yorug'/qorong'i rejim)
+├── engine/                 ML yadrosi — Django'ga bog'liq emas, alohida testlanadi
+│   ├── text/               o'zbek matni: yozuv (kirill→lotin), apostrof, gomoglif, kolontitul
+│   ├── ingestion/          PDF → sahifalar (OCR fallback) → parchalar
+│   ├── retrieval/          dense embedder, BM25, RRF
+│   ├── ranking/            cross-encoder reranker, foiz hisoblash
+│   └── search/             Corpus + SearchEngine: pipeline'ni yig'adi
+├── apps/                   Django qatlami (services = yozish, selectors = o'qish)
+│   ├── core/               ML modellar registri (jarayonda bitta nusxa)
+│   ├── documents/          yuklash, fon indekslash, o'chirish
+│   └── search/             xotiradagi indeks, qidiruv servisi
+├── config/                 sozlamalar (12-factor, env orqali)
+├── evaluation/             so'rovlar to'plami, baholash, statistik tahlil
+└── tests/                  136 test; struktura src/ ni takrorlaydi
+templates/ · static/        UI (o'zbek tilida, yorug'/qorong'i rejim)
+docker/ · Dockerfile        obraz, entrypoint, gunicorn
+docs/                       baholash hisobotlari, sinov PDF'lari, skrinshotlar
 ```
+
+Qatlamlar bir yo'nalishda bog'langan: `apps → engine`, `engine` ichida
+`text → ingestion → retrieval → ranking → search`. Qoida AST asosidagi test bilan tekshiriladi.
 
 ---
 
-## 3. O'xshashlik foizi qanday hisoblanadi
+## 📐 O'xshashlik foizi
 
 ```
-foiz = 100 · sigmoid(reranker_logit) = 100 / (1 + e^(−logit))
+foiz = 100 · σ(logit) = 100 / (1 + e^(−logit)),   logit — cross-encoder bahosi (so'rov, parcha)
 ```
 
-* Reranker (cross-encoder) so'rov va parchani bitta kirish sifatida o'qib, «shu parcha so'rovga
-  javob beradimi?» degan savolga bitta son (logit) beradi. Sigmoid uni 0-100% oralig'iga o'tkazadi.
-* **Tartib ham, foiz ham aynan shu bitta balldan olinadi.** Shuning uchun natijalar har doim
-  foiz bo'yicha kamayish tartibida bo'ladi (engine darajasida kafolatlangan).
-* Kosinus o'xshashlik foiz sifatida ishlatilmadi: o'zbek matnlarida u deyarli har doim
-  0.75-0.90 oralig'ida bo'ladi, mavzuga aloqasiz so'rov ham «80%» ko'rinadi. Reranker esa
-  aloqasiz so'rovlarda ~0-12% beradi (baholashda o'lchandi).
-* Platt scaling (kalibrlash) sinab ko'rildi va rad etildi: foizlarni siqib yubordi, ajratish
-  yaxshilanmadi ([CALIBRATION.md](docs/evaluation/CALIBRATION.md)).
-* `RERANKER_ENABLED=0` bo'lsa, foiz = kosinus o'xshashlik × 100.
-* Eng yaxshi natija 20% dan past bo'lsa, UI «aniq mos joy topilmadi» deb ogohlantiradi.
-
-Foiz rangi: ≥70% yashil, 35-70% sariq, <35% kulrang.
+- **Tartib ham, foiz ham bitta balldan olinadi**, shuning uchun natijalar doim foiz bo'yicha kamayadi.
+- Kosinus o'xshashlik ishlatilmadi: o'zbek matnlarida u deyarli doim 0.75–0.90 bo'ladi,
+  aloqasiz so'rov ham «80%» ko'rinadi. Reranker bunday so'rovlarga 0–12% beradi.
+- Platt scaling sinab ko'rildi va rad etildi: ajratish yaxshilanmadi, foizlar siqildi
+  ([CALIBRATION.md](docs/evaluation/CALIBRATION.md)).
+- Eng yaxshi natija < 20% bo'lsa, UI «aniq mos joy topilmadi» deb ogohlantiradi.
 
 ---
 
-## 4. Sinov natijalari
+## 📊 Natijalar
 
-Hujjatlar: [`docs/samples/`](docs/samples/) — 4 ta haqiqiy o'zbekcha PDF (388 sahifa, 1174 parcha),
-oddiydan murakkabgacha: lotin darslik (286 bet, jadvallar), **kirill** metodik qo'llanma (eski
-shrift), sifatsiz OCR qilingan statistik hujjat va boshqalar.
+Korpus: 4 PDF, 388 sahifa, 1174 parcha. Turli qiyinlikdagi hujjatlar: jadvalli 286 sahifali
+darslik, eski shriftli **kirill** qo'llanma, sifatsiz OCR qilingan hisobot.
+So'rovlar **parafraza**: hujjatdagi atamalar ataylab ishlatilmagan.
 
-Barcha so'rovlar **parafraza**: hujjatdagi so'zlar ataylab ishlatilmagan.
+| So'rov | Hujjatdagi atama | Top-1 | To'g'ri javob o'rni |
+|---|---|---|---|
+| ish haqi qanday hisoblanadi | mehnatga haq to'lash | 137-bet · **89%** | ✅ 1 |
+| davlat tili to'g'risidagi qonun qachon qabul qilingan | *(kirill hujjat)* | 18-bet · **100%** | ✅ 1 |
+| ўқувчиларнинг ёзма нутқини ўстириш *(kirill so'rov)* | ёзма нутқ | 74-bet · 100% | ✅ 2 (42-bet, 100%) |
+| kasal bo'lib ishga chiqmagan xodimga qancha to'lanadi | vaqtincha mehnatga layoqatsizlik nafaqasi | 141-bet · **53%** | ✅ 1 |
+| xodimlarni maoshiga ko'ra to'rt teng guruhga bo'lish | kvartil (sifatsiz OCR) | 2-bet · **31%** | ✅ 1 |
+| kosmik kemalar qanday uchadi *(hujjatlarda yo'q)* | — | **0%** + ogohlantirish | ✅ soxta ishonch yo'q |
 
-| # | So'rov | Kutilgan joy | Natija (top-3) | |
-|---|---|---|---|---|
-| 1 | ish haqi qanday hisoblanadi | tsue, 131-140 bet | **137 bet — 89%**, 141 — 82%, 146 — 80% | ✅ 1-o'rin |
-| 2 | davlat tili to'g'risidagi qonun qachon qabul qilingan | ziyonet (kirill), 17-18 bet | **18 bet — 100%**, 18 — 89%, 17 — 84% | ✅ 1-o'rin, lotin so'rov → kirill hujjat |
-| 3 | ўқувчиларнинг ёзма нутқини ўстириш *(kirill)* | ziyonet, 42-43 bet | 74 bet — 100%, **42 bet — 100%**, 42 — 99% | ✅ 2-o'rin |
-| 4 | kasal bo'lib ishga chiqmagan xodimga qancha to'lanadi | tsue, 141-142 bet | **141 bet — 53%**, 141 — 38%, 143 — 4% | ✅ 1-o'rin (hujjatda: «vaqtincha mehnatga layoqatsizlik nafaqasi») |
-| 5 | uskuna va binolarning eskirishini hisoblash yo'llari | tsue, 109-113 bet | 114 bet — 50%, **109 bet — 36%**, 118 — 34% | ✅ 2-o'rin (hujjatda: «amortizatsiya usullari») |
-| 6 | xodimlarni maoshiga ko'ra to'rt teng guruhga bo'lish | stat_77, 2-7 bet | **2 bet — 31%**, 2 — 13%, 8 — 8% | ✅ 1-o'rin (hujjatda: «kvartil», sifatsiz OCR) |
-| 7 | kosmik kemalar qanday uchadi *(hujjatlarda yo'q)* | — | eng yuqori **0%** + ogohlantirish | ✅ soxta ishonch yo'q |
+<table>
+<tr>
+<td><img src="docs/screenshots/03-davlat-tili.png" alt="Lotin so'rov, kirill hujjat"><br><sub>Lotin so'rov → kirill hujjat</sub></td>
+<td><img src="docs/screenshots/04-kirill.png" alt="Kirill so'rov"><br><sub>Kirill so'rov</sub></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/05-kasallik.png" alt="Parafraza"><br><sub>Parafraza: «kasal bo'lib…» → «layoqatsizlik nafaqasi»</sub></td>
+<td><img src="docs/screenshots/06-kvartil.png" alt="Sifatsiz OCR"><br><sub>Sifatsiz OCR hujjat</sub></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/07-negativ.png" alt="Hujjatda yo'q mavzu"><br><sub>Hujjatda yo'q mavzu: past foiz va ogohlantirish</sub></td>
+<td><img src="docs/screenshots/01-documents.png" alt="Hujjatlar sahifasi"><br><sub>Hujjatlar: yuklash, status, o'chirish</sub></td>
+</tr>
+</table>
 
-Skrinshotlar: [01 hujjatlar](docs/screenshots/01-documents.png) ·
-[1](docs/screenshots/02-ish-haqi.png) · [2](docs/screenshots/03-davlat-tili.png) ·
-[3](docs/screenshots/04-kirill.png) · [4](docs/screenshots/05-kasallik.png) ·
-[6](docs/screenshots/06-kvartil.png) · [7](docs/screenshots/07-negativ.png)
-
-### Tizimli baholash (22 so'rov + 3 salbiy)
-
-Faqat «ko'zda» tekshirish yetarli emas, shuning uchun baholash to'plami
-([`queries.yaml`](src/evaluation/queries.yaml)) va skript (`make eval`) yozildi.
-**Hit@k**: to'g'ri sahifa top-k ichida bo'lgan so'rovlar ulushi. **MRR**: birinchi to'g'ri
-natija o'rniga teskari qiymatlar o'rtachasi.
-
-| Model | Konfiguratsiya | Hit@1 | Hit@3 | Hit@10 | MRR@10 | Salbiy so'rovda max% |
-|---|---|---|---|---|---|---|
-| — | faqat BM25 (kalit so'z) | 0.41 | 0.73 | 0.82 | 0.547 | — |
-| multilingual-e5-base | gibrid + reranker | 0.64 | 0.82 | 0.91 | 0.738 | 6% |
-| bge-m3 | gibrid + reranker | 0.73 | 0.95 | 1.00 | 0.839 | 12% |
-| UTE-1 | faqat dense | 0.59 | 0.73 | 1.00 | 0.696 | — |
-| UTE-1 | gibrid (reranker'siz) | 0.55 | 0.91 | 1.00 | 0.721 | — |
-| **UTE-1** | **gibrid + reranker (ilovada)** | **0.73** | **0.95** | **1.00** | **0.845** | **12%** |
-
-Kalit so'z qidiruvi (BM25) to'g'ri sahifani faqat 41% hollarda 1-o'ringa chiqaradi, tanlangan
-tizim esa 73% hollarda; top-10 ichida 22 tadan 22 tasi topiladi. To'liq natijalar, har bir
-so'rov bo'yicha jadval va qarorlar: [docs/evaluation/](docs/evaluation/README.md).
+**Kuzatishlar.**
+- Reranker'ning asosiy hissasi to'g'ri javobni top-10 ichidan **1-o'ringa** ko'tarish.
+  Dense bosqichning o'zi ham top-10 da 100% topadi.
+- Kirill↔lotin qidiruv normalizatsiya hisobiga ishlaydi; modelning o'zi buni kafolatlamaydi.
+- Foiz kalibrlangan ehtimol emas, **nisbiy ishonch**. To'g'ri javob ba'zan 30–50% oladi
+  (sifatsiz OCR, uzoq parafraza), aloqasiz so'rovlar esa 0–12% oralig'ida qoladi.
 
 ---
 
-## 5. Qachon yomon ishlaydi va qanday yaxshilash mumkin
+## 📈 Baholash
 
-| Holat | Nima bo'ladi | Yechim |
+**Dizayn.** 22 ta parafraza so'rov, har biri uchun to'g'ri sahifa(lar) oldindan belgilangan
+([`queries.yaml`](src/evaluation/queries.yaml)), hamda hujjatlarda yo'q mavzular bo'yicha
+3 ta salbiy so'rov. Barcha konfiguratsiyalar **bir xil so'rovlarda** o'lchangan, shuning uchun
+juftlangan solishtirish qo'llanadi.
+
+**Metrikalar.** Hit@k: to'g'ri sahifa top-k ichida bo'lgan so'rovlar ulushi.
+MRR@10: birinchi to'g'ri natija o'rniga teskari qiymatlar o'rtachasi.
+**Ishonch oraliqlari:** Hit@k uchun Wilson 95% CI (kichik n uchun binomial ulush),
+MRR uchun bootstrap 95% CI (10 000 qayta tanlash).
+
+| Konfiguratsiya (UTE-1) | Hit@1 | Hit@10 | MRR@10 |
+|---|---|---|---|
+| BM25 (kalit so'z, bazaviy) | 0.41 [0.23, 0.61] | 0.82 [0.61, 0.93] | 0.547 [0.380, 0.712] |
+| Dense | 0.59 [0.39, 0.77] | 1.00 [0.85, 1.00] | 0.696 [0.532, 0.849] |
+| Gibrid (dense + BM25) | 0.55 [0.35, 0.73] | 1.00 [0.85, 1.00] | 0.721 [0.586, 0.848] |
+| Dense + reranker | 0.77 [0.57, 0.90] | 1.00 [0.85, 1.00] | 0.873 [0.768, 0.964] |
+| **Gibrid + reranker (ilovada)** | **0.73 [0.52, 0.87]** | **1.00 [0.85, 1.00]** | **0.845 [0.731, 0.947]** |
+
+**Juftlangan testlar** (tanlangan tizim boshqalarga nisbatan; ΔMRR uchun paired bootstrap,
+Hit@1 uchun aniq McNemar testi):
+
+| Solishtirilgan | ΔMRR [95% CI] | Hit@1: faqat bizda / faqat unda | p (McNemar) |
+|---|---|---|---|
+| BM25 | **+0.298 [+0.133, +0.468]** | 8 / 1 | **0.039** |
+| Dense | +0.149 [−0.039, +0.343] | 6 / 3 | 0.51 |
+| Gibrid | +0.123 [−0.066, +0.302] | 8 / 4 | 0.39 |
+| Dense + reranker | −0.028 [−0.085, +0.012] | 0 / 1 | 1.00 |
+
+**Xulosalar.**
+1. Kalit so'z qidiruvidan ustunlik **statistik ahamiyatli** (CI noldan yuqori, p < 0.05).
+2. Reranker MRR'ni 0.72 dan 0.85 ga oshiradi, lekin n = 22 da bu farq CI ichida, ya'ni
+   yo'nalishi izchil, biroq ahamiyatli deb da'vo qilinmaydi.
+3. Gibrid va dense+reranker teng (ΔMRR CI nolni o'z ichiga oladi). Gibrid tanlandi, chunki salbiy
+   so'rovlarda eng yuqori foizni **37% dan 12% ga** tushiradi va aniq atama/raqam so'rovlarida
+   BM25 kafolat beradi. Bu to'plam parafrazalardan iborat bo'lgani uchun bu afzallik kam o'lchanadi.
+4. Embedding modellari: UTE-1 ≈ bge-m3 (MRR 0.845 / 0.839) > multilingual-e5-base (0.738).
+
+**Cheklov.** n = 22 ta so'rov kichik namuna: oraliqlar keng, ±0.05 dan kichik farqlarni ajratib
+bo'lmaydi. So'rovlar muallif tomonidan tuzilgan (annotatsiya bir kishilik).
+Qayta ishlab chiqarish: `make eval`, so'ng `cd src && uv run python -m evaluation.stats`.
+Batafsil: [docs/evaluation/](docs/evaluation/README.md).
+
+---
+
+## ⚠️ Cheklovlar va yaxshilash
+
+| Qachon yomon ishlaydi | Sababi | Yaxshilash yo'li |
 |---|---|---|
-| **CPU'da sekinlik** | o'lchangan (Docker, faqat CPU, MacBook M3 Pro): qidiruv **6-9 s** (asosiy qismi — reranker), 83 sahifali PDF indekslash ~4.5 daqiqa. Apple GPU (MPS) bilan Docker'siz: qidiruv ~0.8 s | GPU (`ML_DEVICE=cuda`); ONNX/OpenVINO eksport; avval tezkor gibrid natijani (~50 ms) ko'rsatib, keyin reranker natijasini almashtirish |
-| **Reranker ba'zan xato natijaga haddan ortiq ishonadi** | 22 so'rovdan 6 tasida to'g'ri javob 2-4 o'rinda, 1-o'rindagi noto'g'ri parcha 85-100% oladi; aksincha, to'g'ri javob ba'zan past foiz oladi | o'zbekcha (so'rov, parcha) juftliklarida reranker'ni fine-tune qilish; foizni «ehtimol» emas, nisbiy ishonch deb talqin qilish |
-| **Sifatsiz skaner / OCR** | so'zlar buziladi (`ч` gohida `v`, gohida `u`), jadvallar matnga aylanib, ma'nosi yo'qoladi | yuqori DPI, Tesseract o'rniga zamonaviy OCR (PaddleOCR, Surya), jadvallarni alohida ajratish |
-| **Javob bir nechta sahifaga bo'lingan** | parchalar sahifa ichida qilingani uchun sahifa chegarasidagi fikr ikkiga bo'linadi | sahifalararo «ko'prik» parchalar; qo'shni parchalarni kontekst sifatida qo'shish |
-| **Juda qisqa so'rovlar (1 so'z)** | ma'no kam, natija leksik moslikka yaqin | bu holat uchun BM25 og'irligini oshirish; so'rovni kengaytirish (sinonimlar) |
-| **Katta hajm** (minglab PDF) | xotiradagi to'liq kosinus va bitta SQLite yetmaydi | PostgreSQL + pgvector (HNSW) yoki Qdrant; worker'larni ko'paytirish |
-| **Raqamli/jadvalli savollar** («2019-yilda qancha?») | embedding raqamlarni yaxshi farqlamaydi | jadvallarni strukturali ajratish, BM25'ga raqamlar uchun alohida og'irlik |
-| **Rus yoki ingliz tilidagi hujjatlar** | ishlaydi (modellar ko'p tilli), lekin normalizatsiya o'zbek tiliga moslangan | til aniqlash va tilga mos normalizatsiya |
+| CPU'da sekin: qidiruv 6–9 s (Docker, CPU), GPU bilan ~0.8 s; 83 sahifa indekslash ~4.5 daqiqa | cross-encoder har nomzodni to'liq o'qiydi | GPU; ONNX/OpenVINO; avval tezkor gibrid natija (~50 ms), keyin reranker natijasi |
+| Reranker ba'zan noto'g'ri parchaga 85–100% beradi (22 so'rovdan 6 tasida to'g'ri javob 2–4-o'rinda) | model o'zbek tiliga moslab o'qitilmagan | o'zbekcha (so'rov, parcha) juftliklarida fine-tune |
+| Sifatsiz skaner | OCR so'zlarni buzadi, jadvallar matnga aylanadi | yuqori DPI, zamonaviy OCR (Surya, PaddleOCR), jadvallarni strukturali ajratish |
+| Javob ikki sahifaga bo'lingan | parchalar sahifa ichida | sahifalararo «ko'prik» parchalar |
+| Raqamli savollar («2019-yilda qancha?») | embedding raqamlarni yomon farqlaydi | raqamlar uchun BM25 og'irligini oshirish |
+| Minglab hujjat | xotiradagi matritsa va SQLite yetmaydi | PostgreSQL + pgvector (HNSW), bir nechta worker |
 
 ---
 
-## 6. Qo'shimcha imkoniyatlar
+## ✨ Qo'shimcha imkoniyatlar
 
-* **Drag-and-drop**, bir vaqtda bir nechta fayl, yuklash progressi; takroriy fayl (sha256)
-  va PDF bo'lmagan fayl (kengaytmasi `.pdf` bo'lsa ham) rad etiladi.
-* **Indekslash progressi real vaqtda** (foiz bilan), xato bo'lsa sababi ko'rsatiladi.
-* **Natijani bosganda PDF aynan o'sha sahifada ochiladi** (`#page=N`).
-* So'rov so'zlari parchada **ajratib ko'rsatiladi** (qo'shimchalar va yozuvdan qat'i nazar).
-* **Hujjatlar bo'yicha filtr**: qidiruvni tanlangan fayllar bilan cheklash.
-* Qidiruv URL'da saqlanadi (`/?q=...`): natijani ulashish, orqaga qaytish ishlaydi.
-* Yorug'/qorong'i rejim, `/` tugmasi bilan qidiruvga o'tish, mobil moslashuv.
-* JavaScript o'chiq bo'lsa ham ishlaydi (oddiy formalar + redirect).
-* Sifatni o'lchash infratuzilmasi: `make eval` 3 model va 5 konfiguratsiyani solishtiradi.
-
-## Texnologiyalar
-
-Python 3.12 · Django 6 · SQLite (WAL) · PyMuPDF · Tesseract OCR · sentence-transformers / PyTorch ·
-UTE-1 · bge-reranker-v2-m3 · numpy (BM25, RRF o'zimizda yozilgan) · HTMX · gunicorn · whitenoise ·
-uv · ruff · pytest · Docker Compose
+Drag-and-drop va bir vaqtda bir nechta fayl yuklash · takror fayl (sha256) va soxta PDF'ni rad etish ·
+real vaqtdagi indekslash progressi · natijani bosganda PDF **aynan o'sha sahifada** ochiladi ·
+parchada so'rov so'zlarini ajratib ko'rsatish · hujjatlar bo'yicha filtr · ulashiladigan qidiruv
+URL'i · yorug'/qorong'i rejim · `/` tugmasi bilan qidiruvga o'tish · JavaScript'siz ham ishlaydi.
