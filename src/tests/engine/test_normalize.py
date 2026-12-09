@@ -3,7 +3,9 @@ import pytest
 from engine.normalize import (
     clean_page_text,
     cyrillic_to_latin,
+    fix_mixed_script,
     normalize_text,
+    repair_font_substitutions,
     strip_boilerplate,
 )
 
@@ -87,3 +89,64 @@ def test_strip_boilerplate_keeps_content_lines_with_unrelated_numbers():
 def test_strip_boilerplate_keeps_unique_lines_on_short_documents():
     pages = [["Kirish", "Birinchi sahifa matni."], ["Xulosa", "Ikkinchi sahifa matni."]]
     assert strip_boilerplate(pages) == pages
+
+
+# --- Haqiqiy PDF'larda topilgan artefaktlar ------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("broken", "fixed"),
+    [
+        ("Ьuпdа", "bunda"),  # OCR: lotin so'zda kirill gomogliflar (stat.uz)
+        ("уогdаmidа", "yordamida"),
+        ("buxgaltеriya", "buxgalteriya"),  # bitta kirill "е" (TSUE darsligi)
+        ("Хaridorlar", "Xaridorlar"),
+        ("Fуломов", "Ғуломов"),  # kirill so'zda lotin F = Ғ (Ziyonet)
+        ("мaшқ", "машқ"),
+        ("Ҳisobot", "Hisobot"),  # lotin matnda kirill Ҳ (TSUE)
+        ("sўm", "so'm"),  # lotin matnda ў = o'
+        ("hisoЫanadi", "hisoblanadi"),  # OCR: "bl" -> Ы
+        ("Qодирий", "Қодирий"),
+        ("ish haqi", "ish haqi"),  # toza so'zlarga tegilmaydi
+        ("иш ҳақи", "иш ҳақи"),
+    ],
+)
+def test_fix_mixed_script(broken, fixed):
+    assert fix_mixed_script(broken) == fixed
+
+
+def test_clean_restores_legacy_cyrillic_glyphs_and_pua_bullets():
+    assert clean_page_text("\uf0b7 тайѐрланган ѐзма иш") == "• тайёрланган ёзма иш"
+
+
+def test_normalize_handles_legacy_yo_glyph():
+    assert normalize_text("ѐзма") == "yozma"
+
+
+@pytest.mark.parametrize(
+    ("ocr", "expected"),
+    [
+        ("to.g.risidagi", "to'g'risidagi"),
+        ("yig.indisi", "yig'indisi"),
+        ("o.zbekiston", "o'zbekiston"),
+        ("1.5 foiz", "1.5 foiz"),  # raqamlarga tegilmaydi
+        ("va h.k. boshqalar", "va h.k. boshqalar"),
+    ],
+)
+def test_normalize_repairs_ocr_apostrophes(ocr, expected):
+    assert normalize_text(ocr) == expected
+
+
+def test_repair_font_substitution_when_document_has_no_gh():
+    # Shrift ғ ni Қ deb kodlagan: so'z ichidagi Қ -> ғ, so'z boshidagisi noaniq — tegilmaydi
+    pages = ["тўҚри ва боҚлиқ", "машҚулот, луҚат, урҚу", "Қуйидаги тўҚрисида"]
+    assert repair_font_substitutions(pages) == [
+        "тўғри ва боғлиқ",
+        "машғулот, луғат, урғу",
+        "Қуйидаги тўғрисида",
+    ]
+
+
+def test_repair_font_substitution_skips_normal_documents():
+    pages = ["тўғри", "машҚулот тўҚри боҚлиқ луҚат урҚу"]  # ғ bor -> shrift normal
+    assert repair_font_substitutions(pages) == pages

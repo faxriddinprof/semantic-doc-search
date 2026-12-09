@@ -8,7 +8,8 @@ Zaxira yo'l — Tesseract OCR (`uzb+uzb_cyrl`): sahifada matn qatlami bo'lmasa
 bo'sh qoladi va bu log'da ogohlantiriladi — indekslash to'xtamaydi.
 
 Ish tartibi ikki bosqichli: avval barcha sahifalarning xom satrlari olinadi, so'ng
-butun hujjat bo'yicha takrorlanuvchi kolontitullar aniqlanib, olib tashlanadi.
+butun hujjat statistikasi bo'yicha shrift xatolari tuzatiladi va takrorlanuvchi
+kolontitullar aniqlanib, olib tashlanadi.
 """
 
 import logging
@@ -19,8 +20,8 @@ from pathlib import Path
 
 import pymupdf
 
-from engine.normalize import clean_page_text, strip_boilerplate
-from engine.types import PageText
+from engine.normalize import clean_page_text, repair_font_substitutions, strip_boilerplate
+from engine.schemas import PageText
 
 logger = logging.getLogger(__name__)
 
@@ -68,7 +69,9 @@ def extract_pages(
             if on_page:
                 on_page(index + 1, total)
 
-    cleaned = strip_boilerplate(raw_pages)
+    # Hujjat darajasidagi tuzatishlar: butun hujjat statistikasi kerak
+    fixed = repair_font_substitutions(["\n".join(lines) for lines in raw_pages])
+    cleaned = strip_boilerplate([page.splitlines() for page in fixed])
     return [
         PageText(page_number=i + 1, text=clean_page_text("\n".join(lines)), is_ocr=used_ocr)
         for i, (lines, used_ocr) in enumerate(zip(cleaned, ocr_flags, strict=True))

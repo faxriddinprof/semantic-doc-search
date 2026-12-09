@@ -19,7 +19,7 @@ import re
 from collections.abc import Iterable
 
 from engine.normalize import normalize_text
-from engine.types import ChunkData, PageText
+from engine.schemas import ChunkData, PageText
 
 # Gap oxiri: . ! ? … (yopuvchi qavs/qo'shtirnoq bo'lishi mumkin), keyin bo'shliq
 _SENTENCE_END_RE = re.compile(r"(?<=[.!?…])[\"»”)\]]*\s+")

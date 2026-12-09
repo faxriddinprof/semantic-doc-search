@@ -3,7 +3,8 @@
 Ikki xil vazifa bor va ular ataylab ajratilgan:
 
 * `clean_page_text`  — PDF artefaktlarini tozalaydi. Natija foydalanuvchiga
-  KO'RSATILADI, shuning uchun harflar, registr va yozuv o'zgartirilmaydi.
+  KO'RSATILADI, shuning uchun registr va yozuv (kirill/lotin) o'zgartirilmaydi;
+  faqat noto'g'ri kodlangan belgilar asl harfiga qaytariladi.
 * `normalize_text`   — qidiruv uchun yagona ko'rinish: kichik harf, kirill -> lotin,
   apostroflar bitta belgiga. Natija faqat indeks va so'rov uchun, ko'rsatilmaydi.
 
@@ -30,8 +31,39 @@ _CYR_SIMPLE = {
     "о": "o", "п": "p", "р": "r", "с": "s", "т": "t", "у": "u", "ф": "f",
     "х": "x", "ч": "ch", "ш": "sh", "щ": "sh", "ъ": "'", "ы": "i", "ь": "",
     "э": "e", "ю": "yu", "я": "ya", "ў": "o'", "қ": "q", "ғ": "g'", "ҳ": "h",
+    "ѐ": "yo", "і": "i",
 }  # fmt: skip
 _CYRILLIC_RE = re.compile(r"[Ѐ-ӿ]")
+_LATIN_RE = re.compile(r"[A-Za-z]")
+
+# --- PDF shrift/OCR artefaktlari (haqiqiy hujjatlarda topilgan) ----------------
+# Eski o'zbek kirill shriftlari ё o'rniga ѐ (U+0450) ishlatadi
+_GLYPH_TABLE = str.maketrans({"ѐ": "ё", "Ѐ": "Ё"})
+# Private Use Area — shriftga xos ro'yxat belgilari ( va h.k.)
+_PUA_RE = re.compile(r"[-]")
+
+# Gomogliflar: ko'rinishi bir xil, lekin boshqa alifbodagi harflar. OCR va ba'zi
+# shriftlar lotin so'z ichiga kirill harfini (yoki aksincha) qo'yib yuboradi:
+# "Ьuпdа" = "bunda", "Fуломов" = "Ғуломов".
+_CYR_TO_LAT_HOMOGLYPHS = str.maketrans({
+    "а": "a", "е": "e", "о": "o", "р": "p", "с": "c", "у": "y", "х": "x", "к": "k",
+    "п": "n", "г": "r", "і": "i", "ј": "j", "ѕ": "s", "Ь": "b", "ь": "b",
+    "ҳ": "h", "Ҳ": "H", "ў": "o'", "Ў": "O'", "Ы": "bl",  # lotin matnda kirill klaviaturasidan
+    "А": "A", "В": "B", "Е": "E", "К": "K", "М": "M", "Н": "H", "О": "O", "Р": "P",
+    "С": "C", "Т": "T", "Х": "X", "У": "Y", "І": "I", "Ј": "J", "Ѕ": "S",
+})  # fmt: skip
+_LAT_TO_CYR_HOMOGLYPHS = str.maketrans({
+    "a": "а", "c": "с", "e": "е", "o": "о", "p": "р", "x": "х", "y": "у",
+    "A": "А", "B": "В", "C": "С", "E": "Е", "H": "Н", "K": "К", "M": "М", "O": "О",
+    "P": "Р", "T": "Т", "X": "Х", "Y": "У", "F": "Ғ", "Q": "Қ", "q": "қ",
+})  # fmt: skip
+_WORD_RE = re.compile(r"[^\W\d_]+")
+
+# OCR apostrofni nuqta deb o'qigan: "to.g.risidagi" -> "to'g'risidagi"
+_OCR_APOSTROPHE_RE = re.compile(r"(?<=[a-z'])([og])\.(?=[a-z])|(?<![\w.])([og])\.(?=[a-z]{2})")
+
+# Shrift ғ harfini Қ deb kodlagan holat: so'z ichidagi (kichik harfdan keyingi) Қ
+_MIDWORD_QA_RE = re.compile(r"(?<=[а-яёўқҳ])Қ")
 
 _SOFT_HYPHEN = "­"
 _WS_RE = re.compile(r"[ \t  -​ 　]+")
@@ -70,10 +102,60 @@ def normalize_apostrophes(text: str) -> str:
 def normalize_text(text: str) -> str:
     """Qidiruv uchun yagona ko'rinish (indeks va so'rovga birdek qo'llanadi)."""
     text = unicodedata.normalize("NFKC", text).replace(_SOFT_HYPHEN, "")
+    text = fix_mixed_script(text)
     text = text.lower()
     text = cyrillic_to_latin(text)
     text = normalize_apostrophes(text)
+    # Mosliklar tutashib ketadi ("to.g.ri": "o." almashgach "g." konteksti ko'rinmaydi),
+    # shuning uchun o'zgarish to'xtaguncha takrorlanadi (amalda 1-2 marta)
+    while (fixed := _OCR_APOSTROPHE_RE.sub(_ocr_apostrophe, text)) != text:
+        text = fixed
     return " ".join(text.split())
+
+
+def _ocr_apostrophe(match: re.Match[str]) -> str:
+    return (match.group(1) or match.group(2)) + "'"
+
+
+def fix_mixed_script(text: str) -> str:
+    """Bir so'z ichida aralashgan lotin/kirill gomogliflarini tiklaydi.
+
+    So'zning alifbosi gomoglifi yo'q harflar ovozi bilan aniqlanadi (teng bo'lsa — jami
+    harflar soni, u ham teng bo'lsa — lotin, zamonaviy o'zbek matnlarining asosiy yozuvi).
+    Boshqa alifbodagi gomogliflar shu alifboga o'tkaziladi, gomoglifi yo'q harflar o'zgarmaydi.
+    """
+
+    def repair(match: re.Match[str]) -> str:
+        word = match.group()
+        cyr = _CYRILLIC_RE.findall(word)
+        lat = _LATIN_RE.findall(word)
+        if not cyr or not lat:
+            return word
+        # (maketrans kalitlari — belgi kodlari, shuning uchun ord())
+        # Ovoz faqat gomoglifi YO'Q harflar bilan: "Ьuпdа" da u, d — faqat lotinda bor,
+        # Ь, п, а esa ikkala alifboda ham bir xil ko'rinadi, shuning uchun ular hisobga olinmaydi.
+        cyr_votes = sum(ord(ch) not in _CYR_TO_LAT_HOMOGLYPHS for ch in cyr)
+        lat_votes = sum(ord(ch) not in _LAT_TO_CYR_HOMOGLYPHS for ch in lat)
+        if (cyr_votes, len(cyr)) > (lat_votes, len(lat)):
+            return word.translate(_LAT_TO_CYR_HOMOGLYPHS)
+        return word.translate(_CYR_TO_LAT_HOMOGLYPHS)
+
+    return _WORD_RE.sub(repair, text)
+
+
+def repair_font_substitutions(pages: Sequence[str]) -> list[str]:
+    """Hujjat darajasidagi shrift xatolarini tuzatadi.
+
+    Ba'zi eski kirill shriftlarda `ғ` harfi `Қ` kodiga tushib qolgan: "тўҚри" (= тўғри).
+    Belgi: hujjatda birorta ham `ғ` yo'q, lekin so'z ichida (kichik harfdan keyin) `Қ`
+    ko'p uchraydi — normal matnda so'z o'rtasida bosh harf bo'lmaydi. Faqat shu
+    holatda so'z ichidagi `Қ` -> `ғ`. So'z boshidagi `Қ` noaniq (Қуйидаги / Ғоя),
+    shuning uchun tegilmaydi.
+    """
+    joined = "".join(pages)
+    if "ғ" in joined or "Ғ" in joined or len(_MIDWORD_QA_RE.findall(joined)) < 5:
+        return list(pages)
+    return [_MIDWORD_QA_RE.sub("ғ", page) for page in pages]
 
 
 def clean_page_text(text: str) -> str:
@@ -82,9 +164,15 @@ def clean_page_text(text: str) -> str:
     - yumshoq defis (U+00AD) o'chiriladi;
     - satr oxirida defis bilan bo'lingan so'z birlashtiriladi: "hisob-\\nlash" -> "hisoblash";
     - paragraf ichidagi satr o'tishlari bo'shliqqa aylanadi, paragraflar saqlanadi;
-    - ortiqcha bo'shliqlar qisqartiriladi.
+    - ortiqcha bo'shliqlar qisqartiriladi;
+    - noto'g'ri kodlangan belgilar ASL harfga qaytariladi (ѐ -> ё, gomogliflar,
+      shriftga xos PUA belgilar -> •). Ko'rinish o'zgarmaydi, lekin matn endi
+      to'g'ri nusxalanadi va qidiriladi.
     """
     text = unicodedata.normalize("NFC", text).replace(_SOFT_HYPHEN, "")
+    text = text.translate(_GLYPH_TABLE)
+    text = _PUA_RE.sub("•", text)
+    text = fix_mixed_script(text)
     text = text.replace("\r\n", "\n").replace("\r", "\n")
     text = _HYPHEN_BREAK_RE.sub(r"\1\2", text)
 

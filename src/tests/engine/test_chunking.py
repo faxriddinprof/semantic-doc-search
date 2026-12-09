@@ -1,5 +1,5 @@
 from engine.chunking import chunk_pages, split_sentences
-from engine.types import PageText
+from engine.schemas import PageText
 
 
 def words(n: int, word: str = "so'z") -> str:
