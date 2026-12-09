@@ -1,6 +1,7 @@
 # Qidiruv sifatini baholash: xulosa va qarorlar
 
-Barcha raqamlar haqiqiy o'zbekcha PDF'larda o'lchangan (4 hujjat, 388 sahifa, 1174 parcha):
+Barcha raqamlar haqiqiy o'zbekcha PDF'larda o'lchangan (4 hujjat, 388 sahifa, 1174 parcha).
+Fayllar repozitoriyda: [docs/samples/](../samples/).
 
 | Daraja | Hujjat | Xususiyati |
 |---|---|---|
@@ -52,4 +53,8 @@ Kalibrlash va rerank_k tahlili: [CALIBRATION.md](CALIBRATION.md).
   rad etildi (x86 fbgemm'da tekshirilmagan). Yechim UI'da: avval tezkor gibrid natija (~50 ms),
   so'ng reranker natijasi.
 * **Sifatsiz OCR**: `ч` gohida `v`, gohida `u` o'rnida — xavfsiz tuzatib bo'lmaydi.
+* **Reranker ba'zan xato natijaga haddan ortiq ishonadi**: 22 so'rovdan 6 tasida to'g'ri javob
+  2-4 o'rinda, 1-o'rindagi noto'g'ri parcha esa 85-100% oladi (masalan, «erkin fikr aytadigan
+  faol usul» -> adabiyot darsligi haqidagi sahifa, 98%). Aksincha, to'g'ri javob ba'zan past
+  foiz oladi (ta'til haqi — 14%). Foiz "moslik ehtimoli" emas, nisbiy ishonch darajasi.
 * **Kichik to'plam**: 22 so'rov — konfiguratsiyalar orasidagi 0.03 MRR farq shovqin darajasida.

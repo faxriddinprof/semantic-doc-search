@@ -71,7 +71,7 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
 
     spec = yaml.safe_load((Path(__file__).with_name("queries.yaml")).read_text())
-    chunks = load_chunks(ROOT / "data" / "samples")
+    chunks = load_chunks(ROOT / "docs" / "samples")
     models_dir = str(ROOT / "data" / "models")
     embedder = SentenceTransformerEmbedder(args.model, device=args.device, cache_dir=models_dir)
     reranker = CrossEncoderReranker(args.reranker, device=args.device, cache_dir=models_dir)

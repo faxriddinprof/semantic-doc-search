@@ -200,7 +200,12 @@ def evaluate(
 # --- Hisobot ------------------------------------------------------------------
 
 
-def render_report(runs: dict[str, list[ConfigResult]], chunks: list[ChunkRef], spec: dict) -> str:
+def render_report(
+    runs: dict[str, list[ConfigResult]],
+    chunks: list[ChunkRef],
+    spec: dict,
+    detail: str = "hybrid+rerank",
+) -> str:
     docs = sorted({c.document for c in chunks})
     lines = [
         "# Qidiruv sifatini baholash natijalari",
@@ -226,13 +231,13 @@ def render_report(runs: dict[str, list[ConfigResult]], chunks: list[ChunkRef], s
                 f"| {c.mrr:.3f} | {c.latency:.0f} ms | {neg} |"
             )
 
-    best_run, best = max(
-        ((name, c) for name, cfgs in runs.items() for c in cfgs),
-        key=lambda item: (item[1].mrr, item[1].hit(10)),
-    )
+    # Batafsil bo'lim — ILOVADAGI konfiguratsiya (birinchi model + `detail`), eng yuqori
+    # metrikali emas: testchi ilovada aynan shu natijalarni ko'radi
+    best_run = next(iter(runs))
+    best = next(c for c in runs[best_run] if c.name == detail)
     lines += [
         "",
-        f"## So'rovlar bo'yicha batafsil — eng yaxshi: {best_run} / {best.name}",
+        f"## So'rovlar bo'yicha batafsil — ilovadagi konfiguratsiya: {best_run} / {best.name}",
         "",
     ]
     notes = {q["id"]: q for q in spec["queries"]}
@@ -262,7 +267,12 @@ def main() -> None:
     parser.add_argument("--no-rerank", action="store_true")
     parser.add_argument("--rerank-k", type=int, default=10)
     parser.add_argument("--device", default=None, help="cpu / mps / cuda (standart: avtomatik)")
-    parser.add_argument("--samples", type=Path, default=ROOT / "data" / "samples")
+    parser.add_argument("--samples", type=Path, default=ROOT / "docs" / "samples")
+    parser.add_argument(
+        "--detail",
+        default="hybrid+rerank",
+        help="batafsil bo'limda ko'rsatiladigan konfiguratsiya (ilovadagi standart)",
+    )
     parser.add_argument("--queries", type=Path, default=Path(__file__).with_name("queries.yaml"))
     parser.add_argument("--models-dir", type=Path, default=ROOT / "data" / "models")
     parser.add_argument("--report", type=Path, default=None)
@@ -314,7 +324,7 @@ def main() -> None:
 
     if args.report:
         args.report.parent.mkdir(parents=True, exist_ok=True)
-        args.report.write_text(render_report(runs, chunks, spec))
+        args.report.write_text(render_report(runs, chunks, spec, detail=args.detail))
         logger.info("Hisobot: %s", args.report)
     if args.json:
         args.json.write_text(
@@ -329,6 +339,7 @@ def main() -> None:
                             "latency_ms": c.latency,
                             "negative_max": c.negative_max,
                             "ranks": {r.query_id: r.rank for r in c.results},
+                            "top": {r.query_id: r.top for r in c.results},
                         }
                         for c in cfgs
                     }

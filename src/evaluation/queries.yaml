@@ -8,7 +8,7 @@
 #  * Kirill hujjatga lotin so'rov va aksincha — yozuvlararo qidiruvni tekshiradi.
 #  * `negatives` — hujjatlarda yo'q mavzular: foiz past bo'lishi kerak (kalibrlash testi).
 #
-# Hujjatlar: `uv run python src/scripts/download_samples.py`
+# Hujjatlar: docs/samples/ (manbalari docs/samples/README.md da)
 
 queries:
   # --- TSUE "Moliyaviy va boshqaruv hisobi" (286 sahifa, lotin) -----------------------
