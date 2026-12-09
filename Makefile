@@ -1,4 +1,4 @@
-.PHONY: install run migrate test lint fmt eval
+.PHONY: install run worker migrate test lint fmt eval up
 
 install:      ## Python kutubxonalarini o'rnatish
 	uv sync
@@ -8,6 +8,12 @@ migrate:      ## Ma'lumotlar bazasi migratsiyalari
 
 run: migrate  ## Lokal ishga tushirish
 	uv run python src/manage.py runserver
+
+worker:       ## Fon indekslash jarayoni (alohida terminalda)
+	uv run python src/manage.py db_worker
+
+up:           ## Docker: web + worker
+	docker compose up --build -d
 
 test:         ## Testlar
 	uv run pytest
