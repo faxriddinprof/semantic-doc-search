@@ -131,13 +131,14 @@ def evaluate(
     chunks: list[ChunkRef],
     spec: dict,
     use_reranker: bool,
+    rerank_k: int = 10,
 ) -> list[ConfigResult]:
     configs = {
         "dense": None,
         "bm25": None,
         "hybrid": None,
-        "dense+rerank": SearchConfig(use_lexical=False),
-        "hybrid+rerank": SearchConfig(),
+        "dense+rerank": SearchConfig(use_lexical=False, rerank_k=rerank_k),
+        "hybrid+rerank": SearchConfig(rerank_k=rerank_k),
     }
     if not use_reranker:
         configs = {k: v for k, v in configs.items() if "rerank" not in k}
@@ -259,6 +260,7 @@ def main() -> None:
     parser.add_argument("--forms", nargs="+", default=["norm"], choices=["norm", "raw"])
     parser.add_argument("--reranker", default="BAAI/bge-reranker-v2-m3")
     parser.add_argument("--no-rerank", action="store_true")
+    parser.add_argument("--rerank-k", type=int, default=10)
     parser.add_argument("--device", default=None, help="cpu / mps / cuda (standart: avtomatik)")
     parser.add_argument("--samples", type=Path, default=ROOT / "data" / "samples")
     parser.add_argument("--queries", type=Path, default=Path(__file__).with_name("queries.yaml"))
@@ -293,7 +295,9 @@ def main() -> None:
                 model_text_normalized=form == "norm",
             )
             run_name = f"{model.split('/')[-1]} ({form})"
-            runs[run_name] = evaluate(engine, corpus, chunks, spec, reranker is not None)
+            runs[run_name] = evaluate(
+                engine, corpus, chunks, spec, reranker is not None, rerank_k=args.rerank_k
+            )
             for c in runs[run_name]:
                 logger.info(
                     "%-28s %-14s Hit@1=%.2f Hit@3=%.2f Hit@10=%.2f MRR=%.3f %5.0fms neg=%s",

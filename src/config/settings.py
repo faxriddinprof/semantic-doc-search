@@ -103,6 +103,7 @@ SEARCH_ENGINE = {
     "RERANKER_ENABLED": env_bool("RERANKER_ENABLED", default=True),
     "TOP_K": int(os.environ.get("SEARCH_TOP_K", "10")),
     "CANDIDATES_K": int(os.environ.get("SEARCH_CANDIDATES_K", "50")),
+    "RERANK_K": int(os.environ.get("SEARCH_RERANK_K", "10")),
     "MODELS_DIR": Path(os.environ.get("MODELS_DIR", DATA_DIR / "models")),
 }
 

@@ -46,7 +46,7 @@ class Corpus:
 class SearchConfig:
     top_k: int = 10
     candidates_k: int = 50  # har bir retriever'dan nechta nomzod olinadi
-    rerank_k: int = 30  # RRF'dan keyin nechtasi reranker'ga beriladi
+    rerank_k: int = 10  # reranker eng qimmat bosqich: k=10 da sifat to'yinadi (CALIBRATION.md)
     use_lexical: bool = True
     use_reranker: bool = True
     cosine_floor: float = 0.0  # reranker o'chiq bo'lganda foiz kalibrlash

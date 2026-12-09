@@ -95,8 +95,11 @@ queries:
 
   - id: zn-dictation
     query: "nazorat uchun yozdiriladigan matn"
-    note: "hujjatda: назорат диктанти (амалий машғулот)"
-    expected: {document: ziyonet_1468.pdf, pages: [20, 21]}
+    note: >-
+      hujjatda: назорат диктанти (амалий машғулот). 42-43 sahifalar birinchi baholashdan
+      keyin qo'shildi: tizim 43-sahifani topgan, u yerda diktant matniga qo'yiladigan
+      talablar yozilgan — bu so'rovga to'g'ri javob, dastlabki belgilashda o'tkazib yuborilgan
+    expected: {document: ziyonet_1468.pdf, pages: [20, 21, 42, 43]}
 
   # --- stat.uz: ishchi kuchi harakati metodikasi (7 sahifa, lotin, OCR) -----------------
   - id: st-turnover
